@@ -29,7 +29,7 @@ const read = p => {
   return { peer: p.peer, name: tidy(q.name), on: q.on === true, g: typeof q.g === 'string' ? q.g : 'lina', vs: typeof q.vs === 'string' ? q.vs : null,
     r: int(q.r), n: int(q.n), lost: int(q.lost), won: int(q.won),
     p: d && typeof d === 'object' ? { k: int(d.k), x: num(d.x, 0, 1), vx: num(d.vx, -9, 9), vy: num(d.vy, -9, 9) } : null,
-    s: Array.isArray(q.s) && q.s.length === 6 ? q.s.map((v, i) => num(v, i === 5 ? .5 : -1, 5)) : null };
+    s: Array.isArray(q.s) && q.s.length <= 160 ? q.s.map(v => num(v, -9, 9999)) : null };
 };
 G.push = () => { if (G.mode === 'net' && room) room.presence({ ...me }).catch(() => {}); };
 const everyone = () => room ? room.peers() : [];
@@ -208,9 +208,9 @@ function draw() {
 
 /* ---------- Tło i wspólne rysowanie ---------- */
 G.at = (el, x, y, k = 1, rot = 0, sx = 1, sy = 1) => el.setAttribute('transform', `translate(${x} ${y}) rotate(${rot}) scale(${k * sx} ${k * sy})`);
-G.big = (word, x, y, digits) => {
+G.big = (word, x, y, digits, size) => {
   const b = $('big'); if (b.textContent !== word) b.textContent = word;
-  b.setAttribute('x', x); b.setAttribute('y', y); b.setAttribute('font-size', digits ? 130 : Math.min(76, G.W * 1.5 / Math.max(1, word.length)));
+  b.setAttribute('x', x); b.setAttribute('y', y); b.setAttribute('font-size', digits ? 130 : size || Math.min(76, G.W * 1.5 / Math.max(1, word.length)));
 };
 G.countdown = now => String(Math.min(3, Math.max(1, Math.ceil((G.t0 - now) / 1000))));
 

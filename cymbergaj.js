@@ -157,7 +157,7 @@ ${num('gMe', .19, 'id="nMe"')}${num('gOpp', .81, 'id="gName"')}
     at($('pad'), X + c.mx * U, c.my * U, RM * U / 60); $('ms').setAttribute('transform', `translate(${X + c.mx * U + 3} ${c.my * U + 7})`);
 
     // mapka: połowa rywala widziana z mojej strony, czyli obrócona, z jego bramką u góry
-    const o = G.rival(), s = G.mode === 'bot' ? [z.mx, z.my, z.own ? 1 : 0, z.x, z.y, L] : o && o.r === me.r && o.s;
+    const o = G.rival(), s = G.mode === 'bot' ? [z.mx, z.my, z.own ? 1 : 0, z.x, z.y, L] : o && o.r === me.r && o.s?.length === 6 && [...o.s.slice(0, 5), Math.max(.5, o.s[5])];
     const { l, my, mw, mh } = this.box, px = v => l + (1 - v) * mw, py = (v, L) => my + (1 - clamp(v / L, 0, 1)) * mh;
     const to = s ? [px(s[0]), py(s[1], s[5]), s[2], px(s[3]), py(s[4], s[5])] : [px(.5), my + mh * .18, 0, 0, 0];
     const q = G.mode === 'bot' ? 1 : .45;                             // stan rywala przychodzi ok. 30 razy na sekundę, więc go wygładzam
