@@ -167,7 +167,7 @@ ${num('gMe', .19, 'id="nMe"')}${num('gOpp', .81, 'id="gName"')}
     $('map').setAttribute('opacity', phase === 'play' && c.own ? .55 : 1);
 
     if (phase === 'end' && G.won) got = GOALS;
-    txt('gMe', got); txt('gOpp', me.n); txt('gName', G.mode === 'bot' ? 'Komputer' : 'Rywal');
+    txt('gMe', got); txt('gOpp', me.n); txt('gName', G.foe()); $('gName').setAttribute('font-size', Math.min(19, 190 / G.foe().length));
     const since = now - wordAt;
     G.big(phase === 'count' ? G.countdown(now) : phase === 'end' ? G.settled ? '' : G.won ? 'Wygrana!' : 'Przegrana'
       : since < 950 ? word : t < 1 ? mine ? 'Zaczynasz!' : 'Uwaga, leci!' : '', W / 2, H * (phase === 'count' ? .64 : .56), phase === 'count');

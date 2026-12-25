@@ -28,11 +28,19 @@ button{width:100%;min-height:48px;border:0;border-radius:16px;font-size:19px;col
 #go{min-height:64px;font-size:28px;color:#fff;background:var(--red);box-shadow:0 5px 0 #a51226}
 #go:active{transform:translateY(4px);box-shadow:0 1px 0 #a51226}
 #bot,#quit,#invite,#join{box-shadow:inset 0 0 0 2px light-dark(#c3dbe3,#33547a)}
-#room{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:16px;background:light-dark(#e4f7f8,#16355f);text-align:left}
-#room p{flex:1;color:var(--ink);line-height:1.25}
+#room{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 12px;padding:8px 8px 8px 16px;border-radius:16px;background:light-dark(#e4f7f8,#16355f);text-align:left}
+#room p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);line-height:1.25}
 #room b{font-weight:800;letter-spacing:.04em;-webkit-user-select:text;user-select:text}
 #room small{display:block;font-size:14px;color:var(--soft)}
-#fresh{width:auto;min-height:44px;padding:0 14px;font-size:16px;background:var(--sheet)}
+#fresh,#rename{min-height:44px;padding:0 14px;font-size:16px;background:var(--sheet)}
+#nick{position:absolute;inset:0;padding:64px 16px 16px;background:rgba(11,37,69,.72)}
+#nick div{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:440px;margin:auto;padding:20px;border-radius:24px;background:var(--sheet)}
+#nick label,#nick input,#nick p{grid-column:1/-1;margin:0}
+#nick label{font:800 24px/1.1 "Baloo 2",system-ui,sans-serif}
+#nick p{font-size:15px;color:var(--soft)}
+#nick input{width:100%;min-height:54px;padding:0 16px;border:2px solid light-dark(#9fc3cd,#4b7199);border-radius:14px;background:light-dark(#fff,#071a33);color:var(--ink);font:800 22px "Baloo 2",system-ui,sans-serif;-webkit-user-select:text;user-select:text}
+#nick input:focus{outline:3px solid #ffc21a;outline-offset:1px}
+#nickNo{box-shadow:inset 0 0 0 2px light-dark(#c3dbe3,#33547a)}#nickOk{background:var(--red);color:#fff}
 #join{background:#ffc21a;color:#0b2545;box-shadow:none}
 #back,#exit{position:absolute;top:14px;width:auto;min-width:44px;min-height:44px;padding:0 12px;border-radius:22px;background:var(--sheet);font-size:17px;line-height:1}
 #back{left:12px}#exit{right:12px}
@@ -45,16 +53,16 @@ button{width:100%;min-height:48px;border:0;border-radius:16px;font-size:19px;col
 .card small{display:block;font:600 15px/1.3 Nunito,system-ui,sans-serif;color:var(--soft)}
 .card i{position:absolute;top:10px;right:10px;padding:5px 12px;border-radius:14px;background:#ffc21a;color:#0b2545;font-style:normal;font-size:16px;line-height:1.2}
 .ice{fill:#fff;font-family:"Baloo 2",system-ui,sans-serif;font-weight:800;text-anchor:middle}
-@media(max-height:620px){#sheet{gap:9px;padding-block:16px 18px}#go{min-height:56px}#menu{top:66px}h1{padding-top:14px}}
+@media(max-height:620px){.card small{display:none}.card span{padding-block:5px 6px}#sheet{gap:9px;padding-block:16px 18px}#go{min-height:56px}#menu{top:66px}h1{padding-top:14px}}
 button:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}
 .score,#hint{position:absolute;padding:8px 14px;border-radius:18px;background:var(--sheet);color:var(--ink);pointer-events:none}
-.score{left:14px;font-size:16px;line-height:1.1;text-align:center;min-width:72px}
+.score{left:14px;font-size:16px;line-height:1.1;text-align:center;min-width:72px;max-width:60vw;white-space:nowrap}
 .score b{display:block;font-size:40px;line-height:1}
 #sOpp{top:16px}#sMe{bottom:16px}
 #hint{right:14px;bottom:16px;font:800 18px/1.2 "Baloo 2",system-ui,sans-serif}
 </style>
 <script src="peerjs.min.js"></script>
-<script src="room.js?v=5"></script>
+<script src="room.js?v=6"></script>
 </head>
 <body>
 <svg id="stage" aria-hidden="true">
@@ -145,17 +153,25 @@ button:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}
 <section id="sheet">
   <h2 id="head">Wybierz grę</h2>
   <p id="info" aria-live="polite">Wyślij link drugiej osobie. Konto nie jest potrzebne.</p>
-  <div id="room" hidden><p>Pokój <b id="code"></b><small id="count"></small></p><button id="fresh">Nowy link</button></div>
+  <div id="room" hidden><p id="nickRow">Twój nick <b id="myName"></b></p><button id="rename">Zmień</button><p>Pokój <b id="code"></b><small id="count"></small></p><button id="fresh">Nowy link</button></div>
   <button id="join" hidden></button>
   <button id="go" hidden>Gram</button>
   <claude-share hidden><button id="invite">Wyślij link</button></claude-share>
   <button id="bot" hidden>Ćwicz z komputerem</button>
   <button id="quit" hidden>Koniec</button>
 </section>
+<form id="nick" hidden>
+  <div>
+    <label for="name">Twój nick</label>
+    <input id="name" type="text" maxlength="12" autocomplete="nickname" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="np. Pingwin">
+    <p>Zobaczy go druga osoba. Zapamiętam go w tej przeglądarce.</p>
+    <button id="nickNo" type="button">Anuluj</button><button id="nickOk">Zapisz</button>
+  </div>
+</form>
 
-<script src="gra.js?v=5"></script>
-<script src="lina.js?v=5"></script>
-<script src="cymbergaj.js?v=5"></script>
+<script src="gra.js?v=6"></script>
+<script src="lina.js?v=6"></script>
+<script src="cymbergaj.js?v=6"></script>
 <script>G.start();</script>
 </body>
 </html>

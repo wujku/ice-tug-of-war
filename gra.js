@@ -11,7 +11,7 @@ const G = window.G = {
   mode: 'net',                              // net | bot
   t0: 0, endAt: 0, won: false, settled: true, penguin: true, W: 0, H: 0, sheetH: 0,
   score: { me: 0, opp: 0 },
-  me: { on: false, g: null, vs: null, r: 0, n: 0, lost: 0, won: 0, p: null, s: null },
+  me: { name: '', on: false, g: null, vs: null, r: 0, n: 0, lost: 0, won: 0, p: null, s: null },
   bot: { r: 0, n: 0 },
 };
 const me = G.me;
@@ -22,9 +22,11 @@ let touched = 0, safe = 0, layout = '';     // ochrona przed stuknięciami z roz
 /* ---------- Sieć: tylko obecność w pokoju ---------- */
 const int = v => Number.isFinite(v) ? Math.max(0, Math.min(1e6, Math.floor(v))) : 0;
 const num = (v, a, b) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : 0;
+// nick: bez znaków sterujących i niewidocznych, najwyżej 12 znaków; na ekran trafia tylko przez textContent
+const tidy = v => typeof v !== 'string' ? '' : [...v.slice(0, 200).replace(/\p{C}/gu, '').replace(/(\p{M}{2})\p{M}+/gu, '$1').replace(/\s+/g, ' ').trim()].slice(0, 12).join('').trim();
 const read = p => {
   const q = p.presence || {}, d = q.p;
-  return { peer: p.peer, on: q.on === true, g: typeof q.g === 'string' ? q.g : 'lina', vs: typeof q.vs === 'string' ? q.vs : null,
+  return { peer: p.peer, name: tidy(q.name), on: q.on === true, g: typeof q.g === 'string' ? q.g : 'lina', vs: typeof q.vs === 'string' ? q.vs : null,
     r: int(q.r), n: int(q.n), lost: int(q.lost), won: int(q.won),
     p: d && typeof d === 'object' ? { k: int(d.k), x: num(d.x, 0, 1), vx: num(d.vx, -9, 9), vy: num(d.vy, -9, 9) } : null,
     s: Array.isArray(q.s) && q.s.length === 6 ? q.s.map((v, i) => num(v, i === 5 ? .5 : -1, 5)) : null };
@@ -38,6 +40,14 @@ G.rival = () => {
   const p = everyone().find(p => p.peer === me.vs);
   return p ? read(p) : null;
 };
+
+let foeName = '';                           // ostatni znany nick rywala, także gdy połączenie na chwilę zniknie
+const foe = () => {
+  const o = others(), p = o.find(p => p.peer === (me.vs || last)) || o[0];
+  if (p) foeName = p.name;
+  return foeName;
+};
+G.foe = () => G.mode === 'bot' ? 'Komputer' : foe() || 'Rywal';
 
 function pair() {                           // szukanie rywala, dopóki oboje nie wskażą siebie
   const id = self(); if (!id) return;
@@ -71,7 +81,7 @@ function step(now) {
     const o = G.rival();
     if (!o || !o.on || o.g !== me.g) {
       gone ||= now;
-      if (G.phase !== 'end' && now - gone > (o ? 300 : 4000)) abandon('Rywal wyszedł z gry. ');
+      if (G.phase !== 'end' && now - gone > (o ? 300 : 4000)) abandon(G.foe() + ' już nie gra. ');
       return;
     }
     gone = 0;
@@ -112,11 +122,24 @@ let sureNew = -1e9, freshAt = -1e9;            // nowy link rozłącza rywala, w
 $('fresh').onclick = () => {
   const now = performance.now();
   if (others().length && now - sureNew > 2500) sureNew = now;
-  else { sureNew = -1e9; freshAt = now; last = null; room.renew(); }
+  else { sureNew = -1e9; freshAt = now; last = null; foeName = ''; room.renew(); }
   draw();
 };
 let sure = -1e9;                           // wyjście w trakcie meczu wymaga dwóch stuknięć
 $('exit').onclick = () => { if (performance.now() - sure < 2500) { sure = -1e9; menu(); } else { sure = performance.now(); draw(); } };
+
+/* nick zapisany w tej przeglądarce */
+const KEY = 'gry-na-dwa-telefony.nick';
+try { me.name = tidy(localStorage.getItem(KEY)); } catch { /* bez pamięci nick działa do zamknięcia strony */ }
+const closeNick = () => { $('name').blur(); $('nick').hidden = true; scrollTo(0, 0); draw(); };
+$('rename').onclick = () => { $('nick').hidden = false; $('name').value = me.name; $('name').focus(); $('name').select(); };
+$('nickNo').onclick = closeNick;
+$('nick').onclick = e => { if (e.target === $('nick')) closeNick(); };
+$('nick').onsubmit = e => {
+  e.preventDefault(); me.name = tidy($('name').value);
+  try { me.name ? localStorage.setItem(KEY, me.name) : localStorage.removeItem(KEY); } catch { /* jak wyżej */ }
+  G.push(); closeNick();
+};
 
 const stage = $('stage');
 stage.addEventListener('pointerdown', e => { e.preventDefault(); G.game?.tap?.('down', e); });
@@ -133,7 +156,7 @@ const caller = () => others().find(p => p.on && G.games[p.g] && (p.g !== me.g ||
 
 function draw() {
   const { phase, game, mode, score } = G, playing = phase === 'count' || phase === 'play', inGame = playing || (phase === 'end' && !G.settled);
-  const o = others(), now = performance.now(), call = caller(), foe = mode === 'bot' ? 'Komputer' : 'Rywal';
+  const o = others(), now = performance.now(), call = caller(), foe = G.foe(), who = foe === 'Rywal' ? 'rywal' : foe, nick = o[0]?.name;
   if (o.length) seen = now;
   const relink = last && !o.length && net !== 'brak' && now - seen < 15000;   // rywal był przed chwilą, room.js łączy ponownie
   document.body.classList.toggle('menu', phase === 'menu');
@@ -146,36 +169,40 @@ function draw() {
   if (inGame) return;
   document.querySelector('claude-share').style.display = phase === 'end' || o.length || relink ? 'none' : '';
   show('go', (phase === 'home' && net !== 'brak') || phase === 'end'); show('bot', phase === 'home'); show('quit', phase === 'wait' || phase === 'end');
-  show('join', !!call && phase !== 'menu'); if (call) put('join', call.g === me.g ? 'Zagraj z rywalem' : 'Dołącz: ' + G.games[call.g].name);
-  for (const id in G.games) document.querySelector('#card-' + id + ' i').hidden = !o.some(p => p.on && p.g === id);
-  show('room', !!room?.code && net !== 'brak' && (phase === 'menu' || phase === 'wait')); show('fresh', phase === 'menu'); show('head', phase !== 'menu');
-  if (room?.code) { put('code', room.code); put('count', room.full ? 'pełny, grają tu już dwa telefony' : net === 'łączę' ? 'łączę…' : o.length ? '2 z 2 telefonów' : '1 z 2 telefonów'); }
+  show('join', !!call && phase !== 'menu'); if (call) put('join', call.g === me.g ? 'Graj we dwoje' : 'Dołącz: ' + G.games[call.g].name);
+  for (const id in G.games) {
+    const i = document.querySelector('#card-' + id + ' i'), p = o.find(p => p.on && p.g === id);
+    i.hidden = !p; if (p) { const s = (p.name || 'Rywal') + ' czeka'; if (i.textContent !== s) i.textContent = s; }
+  }
+  show('room', !!room?.code && net !== 'brak' && (phase === 'menu' || phase === 'wait')); for (const id of ['fresh', 'rename', 'nickRow']) show(id, phase === 'menu'); show('head', phase !== 'menu');
+  put('myName', me.name || 'brak'); put('rename', me.name ? 'Zmień' : 'Dodaj');
+  if (room?.code) { put('code', room.code); put('count', room.full ? 'pełny, grają tu już dwa telefony' : net === 'łączę' ? 'łączę…' : o.length ? nick ? `2 z 2: Ty i ${nick}` : '2 z 2 telefonów' : '1 z 2 telefonów'); }
   put('fresh', now - sureNew < 2500 ? 'Rozłączyć?' : 'Nowy link');
-  const shape = phase + [...document.querySelectorAll('#sheet button')].map(b => b.offsetParent ? 1 : 0).join('');
-  if (shape !== layout) { layout = shape; safe = now + 350; }
+  const shape = phase + ':' + [...document.querySelectorAll('#sheet button')].map(b => b.offsetParent ? 1 : 0).join('');
+  if (shape !== layout) { if (phase === 'end' || phase === 'wait' || !layout.startsWith(phase + ':')) safe = now + 350; layout = shape; }
   document.documentElement.style.setProperty('--sh', $('sheet').offsetHeight + 'px');
   const off = 'Tutaj nie ma połączenia z drugim telefonem. Otwórz link w Safari albo poćwicz z komputerem.';
   const busy = 'W tym pokoju są już dwie osoby. Wróć do menu i stuknij Nowy link, aby założyć własny.';
-  const calling = call && 'Rywal czeka w grze ' + G.games[call.g].name + '.';
+  const calling = call && (call.name || 'Rywal') + ' czeka w grze ' + G.games[call.g].name + '.';
   if (phase === 'menu') {
-    put('info', net === 'brak' ? off : room?.full ? 'W tym pokoju są już dwie osoby. Stuknij Nowy link, aby założyć własny.' : call ? 'Drugi gracz już czeka. Wybierz tę samą grę.'
-      : o.length ? 'Drugi telefon już tu jest. Wybierzcie tę samą grę.' : now - freshAt < 8000 ? 'Nowy pokój gotowy. Wyślij link drugiej osobie.' : 'Wyślij link drugiej osobie. Konto nie jest potrzebne.');
+    put('info', net === 'brak' ? off : room?.full ? 'W tym pokoju są już dwie osoby. Stuknij Nowy link, aby założyć własny.' : call ? (nick || 'Drugi gracz') + ' już czeka. Wybierz tę samą grę.'
+      : o.length ? (nick || 'Drugi telefon') + ' już tu jest. Wybierzcie tę samą grę.' : now - freshAt < 8000 ? 'Nowy pokój gotowy. Wyślij link drugiej osobie.' : 'Wyślij link drugiej osobie. Konto nie jest potrzebne.');
   } else if (phase === 'home') {
     put('go', 'Gram'); put('head', game.head);
-    put('info', net === 'brak' ? off : calling || (o.some(p => p.on && p.g === me.g) ? 'Drugi gracz już czeka. Stuknij Gram!' : game.rule + ' Oboje stuknijcie Gram.'));
+    put('info', net === 'brak' ? off : calling || (o.some(p => p.on && p.g === me.g) ? (nick || 'Drugi gracz') + ' już czeka. Stuknij Gram!' : game.rule + ' Oboje stuknijcie Gram.'));
   } else if (phase === 'wait') {
     const pal = o.find(p => p.peer === last);
     put('quit', 'Anuluj'); put('head', 'Czekam na rywala');
     put('info', net === 'brak' ? off : room?.full ? busy : net === 'łączę' ? 'Łączę się z drugim telefonem…'
       : relink ? 'Połączenie się zerwało. Łączę ponownie…' : calling
-      || (pal?.on && pal.vs === self() ? 'Czekam, aż rywal stuknie Rewanż.'
-      : pal && !pal.on ? 'Rywal jest w menu. Niech wybierze tę grę i stuknie Gram.'
-      : note + (o.length ? 'Drugi telefon już tu jest. Niech wybierze tę grę i stuknie Gram.' : last ? 'Otwórzcie oboje ten sam link albo wyślij go jeszcze raz.' : 'Wyślij link drugiej osobie. Gra ruszy, gdy wybierze tę grę i stuknie Gram.')));
+      || (pal?.on && pal.vs === self() ? `Czekam, aż ${who} stuknie Rewanż.`
+      : pal && !pal.on ? foe + ' jest w menu. Niech wybierze tę grę i stuknie Gram.'
+      : note + (o.length ? (nick || 'Drugi telefon') + ' już tu jest. Niech wybierze tę grę i stuknie Gram.' : last ? 'Otwórzcie oboje ten sam link albo wyślij go jeszcze raz.' : 'Wyślij link drugiej osobie. Gra ruszy, gdy wybierze tę grę i stuknie Gram.')));
   } else {
     const r = mode === 'net' ? G.rival() : null;
     put('go', 'Rewanż'); put('quit', 'Koniec'); put('head', G.won ? 'Wygrana!' : game.lose);
     put('info', (game.result?.() || '') + `Ty ${score.me} : ${score.opp} ${foe}` + (call ? '. ' + calling
-      : mode === 'bot' ? '' : relink ? '. Łączę ponownie…' : !r || !r.on ? '. Rywal wyszedł z gry.' : r.r > me.r ? '. Rywal chce rewanżu!' : ''));
+      : mode === 'bot' ? '' : relink ? '. Łączę ponownie…' : !r || !r.on ? `. ${foe} już nie gra.` : r.r > me.r ? `. ${foe} chce rewanżu!` : ''));
   }
 }
 

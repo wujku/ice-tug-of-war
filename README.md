@@ -7,7 +7,7 @@ Gry dla dwóch osób na dwóch telefonach. Bez konta i bez instalacji.
 - **Cymbergaj:** telefony leżą górnymi krawędziami do siebie i tworzą jedno lodowisko. Krążek przelatuje z ekranu na ekran, gra toczy się do 5 goli. W długiej wymianie krążek przyspiesza, a mapka pokazuje połowę rywala.
 - **Przeciąganie liny:** kto szybciej stuka, ten wciąga rywala do przerębla.
 
-1. Otwórz stronę i stuknij **Wyślij link**. Kod pokoju widać w menu, a **Nowy link** zakłada nowy pokój.
+1. Otwórz stronę i stuknij **Wyślij link**. Kod pokoju widać w menu, a **Nowy link** zakłada nowy pokój. Tam też wpisujesz nick, który zobaczy druga osoba; pamięta go przeglądarka.
 2. Druga osoba otwiera link w przeglądarce.
 3. Oboje wybieracie tę samą grę i stukacie **Gram**.
 
