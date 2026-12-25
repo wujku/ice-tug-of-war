@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Gry na dwa telefony</title>
-<meta name="description" content="Wieża z prezentów, cymbergaj i przeciąganie liny dla dwóch osób na dwóch telefonach. Bez konta i bez instalacji.">
+<meta name="description" content="Bitwa na śnieżki, wieża z prezentów, cymbergaj i przeciąganie liny dla dwóch osób na dwóch telefonach. Bez konta i bez instalacji.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Nunito:wght@600;800&display=swap">
 <style>
@@ -45,17 +45,15 @@ button{width:100%;min-height:48px;border:0;border-radius:16px;font-size:19px;col
 #back,#exit{position:absolute;top:14px;width:auto;min-width:44px;min-height:44px;padding:0 12px;border-radius:22px;background:var(--sheet);font-size:17px;line-height:1}
 #back{left:12px}#exit{right:12px}
 #back svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
-#menu{position:absolute;top:80px;left:16px;right:16px;bottom:calc(var(--sh,200px) + 14px);max-width:488px;margin:auto;display:grid;grid-auto-rows:minmax(0,1fr);gap:11px}
-.card{display:grid;grid-template-columns:40% minmax(0,1fr);align-items:center;padding:0;overflow:hidden;border-radius:20px;text-align:left;background:var(--sheet);box-shadow:0 5px 0 var(--shade)}
+#menu{position:absolute;top:80px;left:16px;right:16px;bottom:calc(var(--sh,200px) + 14px);max-width:488px;margin:auto;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:14px 12px}
+.card{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;padding:0;overflow:hidden;border-radius:20px;background:var(--sheet);box-shadow:0 5px 0 var(--shade)}
 .card:active{transform:translateY(3px);box-shadow:0 2px 0 var(--shade)}
 .card svg{display:block;width:100%;height:100%;min-height:0}
-.card span{padding:4px 12px 4px 14px;font-size:21px;line-height:1.05}
-.card small{display:block;margin-top:4px;font:600 15px/1.25 Nunito,system-ui,sans-serif;color:var(--soft)}
-.card i{display:table;margin-top:5px;padding:4px 11px;border-radius:13px;background:#ffc21a;color:#0b2545;font-style:normal;font-size:15px;line-height:1.2}
-.card i:not([hidden])+small{display:none}
+.card span{padding:7px 4px 6px;font-size:clamp(15px,4.7vw,21px);line-height:1.1;white-space:nowrap}
+.card i{position:absolute;top:8px;left:50%;max-width:calc(100% - 12px);transform:translateX(-50%);overflow:hidden;text-overflow:ellipsis;padding:4px 11px;border-radius:13px;background:#ffc21a;color:#0b2545;font-style:normal;font-size:15px;line-height:1.2}
 .tale text{font-family:"Baloo 2",system-ui,sans-serif;font-weight:800;text-anchor:middle;fill:var(--ink)}
 .ice{fill:#fff;font-family:"Baloo 2",system-ui,sans-serif;font-weight:800;text-anchor:middle}
-@media(max-height:620px){.card small{display:none}#menu{gap:9px}#sheet{gap:9px;padding-block:16px 18px}#go{min-height:56px}#menu{top:66px}h1{padding-top:14px}body:not(.menu) h1{padding-top:24px}}
+@media(max-height:620px){#menu{gap:11px 10px}.card span{padding-block:4px 3px}#sheet{gap:9px;padding-block:16px 18px}#go{min-height:56px}#menu{top:66px}h1{padding-top:14px}body:not(.menu) h1{padding-top:24px}}
 button:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}
 .score,#hint{position:absolute;padding:8px 14px;border-radius:18px;background:var(--sheet);color:var(--ink);pointer-events:none}
 .score{left:14px;font-size:16px;line-height:1.1;text-align:center;min-width:72px;max-width:60vw;white-space:nowrap}
@@ -64,7 +62,7 @@ button:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}
 #hint{right:14px;bottom:16px;font:800 18px/1.2 "Baloo 2",system-ui,sans-serif}
 </style>
 <script src="peerjs.min.js"></script>
-<script src="room.js?v=7"></script>
+<script src="room.js?v=8"></script>
 </head>
 <body>
 <svg id="stage" aria-hidden="true">
@@ -134,23 +132,30 @@ button:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}
   <g id="duo"><use href="#phone"/><use href="#phone" transform="rotate(180)"/><use href="#padPenguin" class="a"/><use href="#padWalrus" class="b"/><use href="#puck" class="p"/></g>
   <g id="rink"></g>
   <g id="wieza"></g>
+  <g id="sniezki"></g>
   <text id="big" text-anchor="middle" dominant-baseline="central" fill="#fff" stroke="#0b2545" stroke-width="14" stroke-linejoin="round" paint-order="stroke" class="num"></text>
 </svg>
 <h1 id="title">Gry na dwa telefony</h1>
 <nav id="menu">
-  <button class="card" id="card-wieza"><svg viewBox="-85 -56 170 112" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <button class="card" id="card-sniezki"><svg viewBox="-112 -74 224 148" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <rect x="-400" y="-200" width="800" height="400" fill="#14735a"/><path d="M-400 34Q0 14 400 34V200H-400Z" fill="#fff"/>
+    <use href="#penguin" transform="translate(-68 4) rotate(-7) scale(.86)"/><use href="#walrus" transform="translate(68 4) rotate(7) scale(.86)"/>
+    <path d="M-112 60Q-104 26-78 30-62 12-44 26-24 26-22 56ZM112 60Q104 26 78 30 62 12 44 26 24 26 22 56Z" fill="#fff" stroke="#cfe6ec" stroke-width="3"/>
+    <g fill="#fff" stroke="#0b2545" stroke-width="2.5"><circle cx="-24" cy="-34" r="10"/><circle cx="4" cy="-50" r="10"/><circle cx="26" cy="-24" r="10"/></g></svg>
+    <span>Bitwa na śnieżki<i hidden>Rywal czeka</i></span></button>
+  <button class="card" id="card-wieza"><svg viewBox="-85 -56 170 112" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
     <rect x="-300" y="-200" width="600" height="400" fill="#1d3a6d"/><path d="M-300 44Q0 28 300 44V200H-300Z" fill="#fff"/><path d="M-70-40h.1M-52 4h.1M66-6h.1M48-44h.1M-30-26h.1M74 24h.1M-76 26h.1" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
     <rect x="-32" y="14" width="64" height="28" rx="3" fill="#14735a"/><path d="M0 14V42M-32 28H32" stroke="#fff" stroke-width="6"/><rect x="-22" y="-12" width="54" height="26" rx="3" fill="#e5243b"/><path d="M5-12V14M-22 1H32" stroke="#ffc21a" stroke-width="6"/><rect x="-27" y="-35" width="46" height="23" rx="3" fill="#ffc21a"/><path d="M-4-35V-12M-27-23H19" stroke="#e5243b" stroke-width="6"/><path d="M-4-35Q-19-49-19-39-18-33-4-35ZM-4-35Q11-49 11-39 10-33-4-35Z" fill="#e5243b"/></svg>
-    <span>Wieża z prezentów<i hidden>Rywal czeka</i><small>Układaj prosto, bo runie!</small></span></button>
-  <button class="card" id="card-cymbergaj"><svg viewBox="-85 -56 170 112" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <span>Wieża z prezentów<i hidden>Rywal czeka</i></span></button>
+  <button class="card" id="card-cymbergaj"><svg viewBox="-85 -56 170 112" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
     <rect x="-300" y="-200" width="600" height="400" fill="#e5243b"/>
     <use href="#phone"/><use href="#phone" transform="rotate(180)"/><use href="#padPenguin" transform="translate(-57 11) scale(.33)"/><use href="#padWalrus" transform="translate(54 -9) scale(.33)"/><use href="#puck" transform="translate(-16 -13) scale(.19)"/></svg>
-    <span>Cymbergaj<i hidden>Rywal czeka</i><small>Dwa telefony, jedno lodowisko.</small></span></button>
-  <button class="card" id="card-lina"><svg viewBox="-112 -74 224 148" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <span>Cymbergaj<i hidden>Rywal czeka</i></span></button>
+  <button class="card" id="card-lina"><svg viewBox="-112 -74 224 148" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
     <rect x="-400" y="-200" width="800" height="400" fill="#2fa9b6"/><path d="M-400 30Q0 6 400 30V200H-400Z" fill="#d9fbfb"/><ellipse cy="44" rx="34" ry="11" fill="#0b2545"/>
     <use href="#penguin" transform="translate(-64 2) rotate(-9) scale(.86)"/><use href="#walrus" transform="translate(64 2) rotate(9) scale(.86)"/>
     <path d="M-46 16H46" stroke="#7d4a1e" stroke-width="8" stroke-linecap="round"/><path d="M-46 16H46" stroke="#e7b56a" stroke-width="5" stroke-linecap="round"/><path d="M-5 10H5V22H-5ZM-3 21 6 38-1 35-8 39Z" fill="#e5243b"/></svg>
-    <span>Przeciąganie liny<i hidden>Rywal czeka</i><small>Stukaj szybciej niż rywal.</small></span></button>
+    <span>Przeciąganie liny<i hidden>Rywal czeka</i></span></button>
 </nav>
 <button id="back" aria-label="Wróć do menu" hidden><svg viewBox="0 0 20 20"><path d="M12.5 3 5.5 10l7 7"/></svg></button>
 <button id="exit" hidden>Wyjdź</button>
@@ -176,10 +181,11 @@ button:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}
   </div>
 </form>
 
-<script src="gra.js?v=7"></script>
-<script src="lina.js?v=7"></script>
-<script src="cymbergaj.js?v=7"></script>
-<script src="wieza.js?v=7"></script>
+<script src="gra.js?v=8"></script>
+<script src="lina.js?v=8"></script>
+<script src="cymbergaj.js?v=8"></script>
+<script src="wieza.js?v=8"></script>
+<script src="sniezki.js?v=8"></script>
 <script>G.start();</script>
 </body>
 </html>
