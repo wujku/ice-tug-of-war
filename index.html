@@ -37,7 +37,7 @@ button:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}
 #hint{right:14px;bottom:16px;font:800 18px/1.2 "Baloo 2",system-ui,sans-serif}
 </style>
 <script src="peerjs.min.js"></script>
-<script src="room.js"></script>
+<script src="room.js?v=2"></script>
 </head>
 <body>
 <svg id="stage" aria-hidden="true">
@@ -119,6 +119,7 @@ const limit = t => (START - radius(t)) / PULL;
 let room = null, net = 'łączę';            // 'łączę' | 'ok' | 'brak'
 let phase = 'home', mode = 'net';          // phase: home | wait | count | play | end
 let t0 = 0, endAt = 0, won = false, note = '', gone = 0, ahead = 0, last = null;
+let touched = 0, settled = true, seen = 0, safe = 0, layout = '';   // ochrona przed stuknięciami z rozpędu
 let score = { me: 0, opp: 0 };
 const me = { on: false, vs: null, r: 0, n: 0, lost: 0, won: 0 };
 const bot = { r: 0, n: 0, next: 0 };
@@ -153,7 +154,7 @@ function begin() {
   phase = 'count'; me.n = 0; push(); t0 = performance.now() + 3000; gone = ahead = 0; note = ''; draw(); }
 
 function finish(win) {
-  phase = 'end'; won = win; endAt = performance.now();
+  phase = 'end'; settled = false; won = win; endAt = performance.now();
   me[win ? 'won' : 'lost'] = me.r; score[win ? 'me' : 'opp']++;
   push(); draw();
 }
@@ -191,7 +192,13 @@ function gap() { const o = rival(); return me.n - (o && o.r === me.r ? o.n : 0);
 
 function tap() { if (phase === 'play') { me.n++; kick = 1; push(); } }
 
-/* ---------- Przyciski ---------- */
+/* ---------- Przyciski ----------
+   Po rundzie gracze stukają jeszcze z rozpędu. Arkusz z przyciskami pojawia się dopiero,
+   gdy przez pół sekundy nikt nie dotknie ekranu, a po zmianie układu przycisków
+   przez chwilę działa tylko Gram / Rewanż. */
+document.addEventListener('pointerdown', () => { touched = performance.now(); }, true);
+$('sheet').addEventListener('click', e => { if (performance.now() < safe && e.target.id !== 'go') { e.stopPropagation(); e.preventDefault(); } }, true);
+function settle(now) { if (phase === 'end' && !settled && now - endAt > 1400 && now - touched > 500) { settled = true; draw(); } }
 $('go').onclick = () => {
   if (phase === 'end' && mode === 'bot') return practice();
   if (mode === 'bot') { mode = 'net'; score = { me: 0, opp: 0 }; }
@@ -213,13 +220,18 @@ addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && phase 
 const put = (id, s) => { if ($(id).textContent !== s) $(id).textContent = s; };
 const show = (id, on) => { $(id).hidden = !on; };
 function draw() {
-  const inGame = phase === 'count' || phase === 'play', o = others();
+  const playing = phase === 'count' || phase === 'play', inGame = playing || (phase === 'end' && !settled), o = others(), now = performance.now();
+  if (o.length) seen = now;
+  const relink = last && !o.length && net !== 'brak' && now - seen < 15000;   // rywal był przed chwilą, room.js łączy ponownie
   show('sheet', !inGame); show('title', phase === 'home' || phase === 'wait');
-  show('sOpp', inGame); show('sMe', inGame); show('hint', inGame);
+  show('sOpp', inGame); show('sMe', inGame); show('hint', playing);
+  $('sOpp').firstChild.textContent = mode === 'bot' ? 'Komputer' : 'Rywal';
   $('sOpp').lastChild.textContent = score.opp; $('sMe').firstChild.textContent = score.me;
   if (inGame) return;
-  document.querySelector('claude-share').style.display = phase === 'end' || o.length ? 'none' : '';
-  show('go', phase !== 'wait' && !(net === 'brak' && mode === 'net')); show('bot', phase !== 'end'); show('quit', phase !== 'home');
+  document.querySelector('claude-share').style.display = phase === 'end' || o.length || relink ? 'none' : '';
+  show('go', phase !== 'wait' && !(net === 'brak' && mode === 'net')); show('bot', phase === 'home'); show('quit', phase !== 'home');
+  const shape = phase + [...document.querySelectorAll('#sheet button')].map(b => b.offsetParent ? 1 : 0).join('');
+  if (shape !== layout) { layout = shape; safe = now + 350; }
   const off = 'Tutaj nie ma połączenia z drugim telefonem. Otwórz link w Safari albo poćwicz z komputerem.';
   if (phase === 'home') {
     put('go', 'Gram'); put('head', 'Zepchnij rywala do wody');
@@ -228,15 +240,19 @@ function draw() {
       : o.length ? 'Drugi telefon już tu jest. Oboje stuknijcie Gram.'
       : 'Stukaj w ekran szybciej niż rywal. Wyślij link drugiej osobie i oboje stuknijcie Gram. Konto nie jest potrzebne.');
   } else if (phase === 'wait') {
+    const pal = o.find(p => p.peer === last);
     put('quit', 'Anuluj'); put('head', 'Czekam na rywala');
     put('info', net === 'brak' ? off : room?.full ? 'W tej grze są już dwie osoby. Poproś o nowy link albo poćwicz z komputerem.' : net === 'łączę' ? 'Łączę się z drugim telefonem…'
-      : note + (o.length ? 'Drugi telefon już tu jest. Niech stuknie Gram.' : 'Wyślij link drugiej osobie. Gra ruszy, gdy stuknie Gram.'));
+      : relink ? 'Połączenie się zerwało. Łączę ponownie…'
+      : pal?.on && pal.vs === self() ? 'Czekam, aż rywal stuknie Rewanż.'
+      : pal && !pal.on ? 'Rywal jest w menu. Niech stuknie Gram.'
+      : note + (o.length ? 'Drugi telefon już tu jest. Niech stuknie Gram.' : last ? 'Otwórzcie oboje ten sam link albo wyślij go jeszcze raz.' : 'Wyślij link drugiej osobie. Gra ruszy, gdy stuknie Gram.'));
   } else {
     const r = mode === 'net' ? rival() : null;
     put('go', 'Rewanż'); put('quit', 'Koniec');
     put('head', won ? 'Wygrana!' : 'Wpadasz do wody!');
     put('info', `Ty ${score.me} : ${score.opp} ${mode === 'bot' ? 'Komputer' : 'Rywal'}`
-      + (mode === 'net' ? !r || !r.on ? '. Rywal wyszedł z gry.' : r.r > me.r ? '. Rywal chce rewanżu!' : '' : ''));
+      + (mode === 'net' ? relink ? '. Łączę ponownie…' : !r || !r.on ? '. Rywal wyszedł z gry.' : r.r > me.r ? '. Rywal chce rewanżu!' : '' : ''));
   }
 }
 
@@ -265,11 +281,11 @@ const lines = $('rope').querySelectorAll('line');
 const at = (el, x, y, k, rot, sx = 1, sy = 1) => el.setAttribute('transform', `translate(${x} ${y}) rotate(${rot}) scale(${k * sx} ${k * sy})`);
 
 function frame(now) {
-  step(now);
+  step(now); settle(now);
   const t = (now - t0) / 1000, inGame = phase === 'count' || phase === 'play', ended = phase === 'end';
   const ease = first || calm ? 1 : .16;
   top += ((phase === 'home' || phase === 'wait' ? 70 : ended ? 20 : 0) - top) * ease;
-  size += ((inGame ? .185 : .26) - size) * ease;
+  size += ((inGame || !settled ? .185 : .26) - size) * ease;
   bot_ += ((inGame ? 0 : $('sheet').offsetHeight) - bot_) * ease; first = false;
   const S = H - top - bot_, cx = W / 2, cy = top + S / 2, k = Math.min(S * size / 122, W * .34 / 100);
 
@@ -305,9 +321,9 @@ function frame(now) {
   $('splash').style.display = s > 0 && s < 1 && !calm ? '' : 'none';
   if (s > 0 && s < 1) drops.forEach((c, i) => { const x = (i - 5.5) / 5.5; c.setAttribute('cx', cx + x * 92 * s * k * 1.4); c.setAttribute('cy', cy - (150 - Math.abs(x) * 70) * k * 4 * s * (1 - s) + 24 * s); c.setAttribute('r', (4 + i % 3 * 3) * (1 - s * .6) * k); });
 
-  const word = phase === 'count' ? String(Math.min(3, Math.max(1, Math.ceil(-t)))) : phase === 'play' && t < .8 ? 'Ciągnij!' : '';
+  const word = phase === 'count' ? String(Math.min(3, Math.max(1, Math.ceil(-t)))) : phase === 'play' && t < .8 ? 'Ciągnij!' : ended && !settled && fell === 1 ? won ? 'Wygrana!' : 'Plusk!' : '';
   if ($('big').textContent !== word) $('big').textContent = word;
-  $('big').setAttribute('x', cx); $('big').setAttribute('y', cy); $('big').setAttribute('font-size', word.length > 1 ? Math.min(76, W * .19) : 130);
+  $('big').setAttribute('x', cx); $('big').setAttribute('y', ended ? H * (won ? .2 : .78) : cy); $('big').setAttribute('font-size', word.length > 1 ? Math.min(76, W * .19) : 130);
   requestAnimationFrame(frame);
 }
 

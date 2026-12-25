@@ -11,7 +11,7 @@ addEventListener('hashchange', () => location.reload());
 const me = rnd(12), guest = keep('lina-gosc', rnd(12)), token = keep('lina-token', rnd(12));
 const opts = { token, ...window.linaPeer };          // linaPeer: własny serwer parowania, np. w testach
 const view = (id, p, same) => ({ peer: id, by: null, isMe: same, sameTab: same, kind: 'viewer', guest: false, presence: p });
-let mine = {}, other = null, conn = null, peer = null, heard = 0, full = false, up = false, run = 0, retry = 0, sending = 0;
+let met = false, alone = 0, mine = {}, other = null, conn = null, peer = null, heard = 0, full = false, up = false, run = 0, retry = 0, sending = 0;
 const listeners = [];
 const online = v => { if (v !== up) { up = v; listeners.forEach(f => f(v)); } };
 
@@ -24,15 +24,15 @@ function again(ms) { clearTimeout(retry); retry = setTimeout(start, ms); }
 
 function adopt(c) {
   conn = c; heard = Date.now(); full = false;
-  const hello = () => { online(true); send(); };
+  const hello = () => { if (c !== conn) return; clearTimeout(retry); online(true); send(); };
   c.open ? hello() : c.on('open', hello);
   c.on('data', d => {
     if (c !== conn || !d || typeof d !== 'object') return;
     heard = Date.now();
     if (d.full) { full = true; drop(); return again(4000); }
-    if (typeof d.id === 'string' && d.id !== me && d.p && typeof d.p === 'object') other = view(d.id, d.p, false);
+    if (typeof d.id === 'string' && d.id !== me && d.p && typeof d.p === 'object') met = true, other = view(d.id, d.p, false);
   });
-  const lost = () => { if (c === conn) { conn = other = null; if (!peer?.isHost) again(800); } };
+  const lost = () => { if (c === conn) { drop(); if (!peer?.isHost) again(800); } };
   c.on('close', lost); c.on('error', lost);
 }
 
@@ -47,7 +47,7 @@ function start() {
     drop(); adopt(c);
   });
   p.on('disconnected', () => n === run && setTimeout(() => n === run && p.disconnected && !p.destroyed && p.reconnect(), 2000));
-  p.on('error', e => { if (n !== run) return; e.type === 'unavailable-id' ? join() : conn?.open || again(3000); });
+  p.on('error', e => { if (n !== run || conn?.open) return; e.type === 'unavailable-id' ? join() : again(3000); });
 }
 
 function join() {
@@ -59,6 +59,8 @@ function join() {
 
 setInterval(() => {                                  // puls; cisza przez 5 s oznacza, że drugi telefon zniknął
   send();
+  // gospodarz, który stracił rywala, co 12 s zgłasza się na nowo: uśpiony telefon mógł zgubić serwer parowania
+  if (conn || !peer?.isHost || !met) alone = 0; else if (++alone >= 12) { alone = 0; again(0); }
   if (conn && Date.now() - heard > (conn.open ? 5000 : 9000)) { drop(); if (!peer?.isHost) again(0); }
 }, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !conn?.open) again(100); });
