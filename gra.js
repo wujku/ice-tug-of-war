@@ -1,0 +1,219 @@
+/* Część wspólna wszystkich gier: menu, parowanie dwóch telefonów, rundy, rewanż i teksty.
+   Gra dopisuje się do G.games i dostarcza: name, head, rule, lose, begin, step, render
+   oraz opcjonalnie tap, hint, result, hud, exit, botBegin.
+   Telefony widzą nawzajem tylko swój stan (me): każdy ogłasza wyłącznie to, co dotyczy jego
+   samego, a porażkę ogłasza ten, kto przegrał, więc obaj nigdy nie wygrają naraz. */
+{
+const $ = id => document.getElementById(id);
+const G = window.G = {
+  games: {}, game: null, $, calm: matchMedia('(prefers-reduced-motion:reduce)').matches,
+  phase: 'menu',                            // menu | home | wait | count | play | end
+  mode: 'net',                              // net | bot
+  t0: 0, endAt: 0, won: false, settled: true, penguin: true, W: 0, H: 0, sheetH: 0,
+  score: { me: 0, opp: 0 },
+  me: { on: false, g: null, vs: null, r: 0, n: 0, lost: 0, won: 0, p: null },
+  bot: { r: 0, n: 0 },
+};
+const me = G.me;
+let room = null, net = 'łączę';             // łączę | ok | brak
+let note = '', gone = 0, last = null, lastGame = null, seen = 0;
+let touched = 0, safe = 0, layout = '';     // ochrona przed stuknięciami z rozpędu
+
+/* ---------- Sieć: tylko obecność w pokoju ---------- */
+const int = v => Number.isFinite(v) ? Math.max(0, Math.min(1e6, Math.floor(v))) : 0;
+const num = (v, a, b) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : 0;
+const read = p => {
+  const q = p.presence || {}, d = q.p;
+  return { peer: p.peer, on: q.on === true, g: typeof q.g === 'string' ? q.g : 'lina', vs: typeof q.vs === 'string' ? q.vs : null,
+    r: int(q.r), n: int(q.n), lost: int(q.lost), won: int(q.won),
+    p: d && typeof d === 'object' ? { k: int(d.k), x: num(d.x, 0, 1), vx: num(d.vx, -9, 9), vy: num(d.vy, -9, 9) } : null };
+};
+G.push = () => { if (G.mode === 'net' && room) room.presence({ ...me }).catch(() => {}); };
+const everyone = () => room ? room.peers() : [];
+const self = () => everyone().find(p => p.sameTab)?.peer || null;
+const others = () => everyone().filter(p => !p.sameTab && p.kind === 'viewer').map(read);
+G.rival = () => {
+  if (G.mode === 'bot') return { ...G.bot, on: true, g: me.g, lost: 0, won: 0, p: null };
+  const p = everyone().find(p => p.peer === me.vs);
+  return p ? read(p) : null;
+};
+
+function pair() {                           // szukanie rywala, dopóki oboje nie wskażą siebie
+  const id = self(); if (!id) return;
+  const free = others().filter(p => p.on && p.g === me.g && (!p.vs || p.vs === id)).sort((a, b) => a.peer < b.peer ? -1 : 1);
+  const o = free.find(p => p.peer === me.vs) || free[0];
+  if ((o?.peer || null) !== me.vs) { me.vs = o?.peer || null; G.push(); }
+  if (!o || o.vs !== id) return;
+  if (o.r > me.r) { me.r = o.r; me.n = 0; me.p = null; G.push(); }
+  if (o.r === me.r) begin();
+}
+
+/* ---------- Przebieg rundy ---------- */
+function begin() {
+  if (lastGame !== me.g || (G.mode === 'net' && me.vs !== last)) G.score = { me: 0, opp: 0 };
+  lastGame = me.g; if (G.mode === 'net') last = me.vs;
+  G.phase = 'count'; me.n = 0; me.p = null; G.t0 = performance.now() + 3000; gone = 0; note = '';
+  skins(); G.game.begin(G.mode === 'bot' ? me.r % 2 === 1 : (self() < me.vs) === (me.r % 2 === 1));   // kto zaczyna: na zmianę
+  G.push(); draw();
+}
+G.finish = win => {
+  G.phase = 'end'; G.settled = false; G.won = win; G.endAt = performance.now();
+  me[win ? 'won' : 'lost'] = me.r; G.score[win ? 'me' : 'opp']++;
+  G.push(); draw();
+};
+function abandon(text) { note = text; me.vs = null; me.r++; me.n = 0; me.p = null; G.phase = 'wait'; G.push(); draw(); }
+
+function step(now) {
+  if (G.phase === 'menu' || G.phase === 'home') return;
+  if (G.mode === 'net') {
+    if (G.phase === 'wait') return pair();
+    const o = G.rival();
+    if (!o || !o.on || o.g !== me.g) {
+      gone ||= now;
+      if (G.phase !== 'end' && now - gone > (o ? 300 : 4000)) abandon('Rywal wyszedł z gry. ');
+      return;
+    }
+    gone = 0;
+    if (G.phase === 'end') return;
+    if (o.lost === me.r) return G.finish(true);
+    if (o.won === me.r) return G.finish(false);
+    if (o.vs !== self() || o.r > me.r) { G.phase = 'wait'; return draw(); }
+  }
+  if (G.phase === 'count' && now >= G.t0) { G.phase = 'play'; draw(); }
+  if (G.phase === 'play') { const o = G.rival(); G.game.step(now, (now - G.t0) / 1000, o.r === me.r ? o : { ...o, n: 0, p: null }); }
+}
+
+/* ---------- Przyciski ----------
+   Po rundzie gracze dotykają ekranu jeszcze z rozpędu. Arkusz z przyciskami pojawia się dopiero,
+   gdy przez pół sekundy nikt nie dotknie ekranu, a po zmianie układu przycisków
+   przez chwilę działa tylko Gram / Rewanż. */
+for (const e of ['pointerdown', 'pointermove']) document.addEventListener(e, () => { touched = performance.now(); }, true);
+$('sheet').addEventListener('click', e => { if (performance.now() < safe && e.target.id !== 'go') { e.stopPropagation(); e.preventDefault(); } }, true);
+function settle(now) { if (G.phase === 'end' && !G.settled && now - G.endAt > 1400 && now - touched > 500) { G.settled = true; draw(); } }
+
+function pick(id) { G.game = G.games[id]; me.g = id; G.phase = 'home'; }
+function leave() { me.on = false; me.vs = null; me.p = null; note = ''; if (G.mode === 'bot') lastGame = null; G.mode = 'net'; G.push(); }
+function ready() {
+  if (G.mode === 'bot') { G.mode = 'net'; lastGame = null; }
+  me.on = true; me.r++; me.n = 0; me.p = null; note = ''; G.phase = 'wait'; G.push(); draw();
+}
+function practice() {
+  if (G.mode !== 'bot') { lastGame = null; last = null; }
+  G.mode = 'bot'; me.r++; G.bot.r = me.r; G.bot.n = 0; begin();
+}
+function menu() { leave(); G.phase = 'menu'; me.g = null; G.push(); draw(); }
+$('go').onclick = () => G.phase === 'end' && G.mode === 'bot' ? practice() : ready();
+$('bot').onclick = () => { leave(); practice(); };
+$('quit').onclick = () => { if (G.phase === 'end') return menu(); leave(); G.phase = 'home'; draw(); };
+$('back').onclick = menu;
+$('join').onclick = () => { const c = caller(); if (!c) return; leave(); pick(c.g); ready(); };
+let sureNew = -1e9, freshAt = -1e9;            // nowy link rozłącza rywala, więc przy nim też dwa stuknięcia
+$('fresh').onclick = () => {
+  const now = performance.now();
+  if (others().length && now - sureNew > 2500) sureNew = now;
+  else { sureNew = -1e9; freshAt = now; last = null; room.renew(); }
+  draw();
+};
+let sure = -1e9;                           // wyjście w trakcie meczu wymaga dwóch stuknięć
+$('exit').onclick = () => { if (performance.now() - sure < 2500) { sure = -1e9; menu(); } else { sure = performance.now(); draw(); } };
+
+const stage = $('stage');
+stage.addEventListener('pointerdown', e => { e.preventDefault(); G.game?.tap?.('down', e); });
+for (const [ev, k] of [['pointermove', 'move'], ['pointerup', 'up'], ['pointercancel', 'up']]) addEventListener(ev, e => G.game?.tap?.(k, e));
+stage.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+addEventListener('gesturestart', e => e.preventDefault());
+addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && G.phase === 'play') { e.preventDefault(); G.game.tap?.('down', e); } });
+
+/* ---------- Teksty ---------- */
+const put = (id, s) => { if ($(id).textContent !== s) $(id).textContent = s; };
+const show = (id, on) => { $(id).hidden = !on; };
+// ktoś czeka w innej grze albo czeka, gdy ja ćwiczę z komputerem
+const caller = () => others().find(p => p.on && G.games[p.g] && (p.g !== me.g || (G.phase === 'end' && G.mode === 'bot')));
+
+function draw() {
+  const { phase, game, mode, score } = G, playing = phase === 'count' || phase === 'play', inGame = playing || (phase === 'end' && !G.settled);
+  const o = others(), now = performance.now(), call = caller(), foe = mode === 'bot' ? 'Komputer' : 'Rywal';
+  if (o.length) seen = now;
+  const relink = last && !o.length && net !== 'brak' && now - seen < 15000;   // rywal był przed chwilą, room.js łączy ponownie
+  document.body.classList.toggle('menu', phase === 'menu');
+  show('sheet', !inGame); show('title', !inGame && phase !== 'end'); show('menu', phase === 'menu'); show('back', phase === 'home');
+  put('title', phase === 'menu' ? 'Gry na dwa telefony' : game.name);
+  const hud = inGame && game.hud, hint = playing && game.hint?.() || '';
+  show('sOpp', hud); show('sMe', hud); show('hint', !!hint); put('hint', hint);
+  show('exit', playing && !!game.exit); put('exit', now - sure < 2500 ? 'Na pewno?' : 'Wyjdź');
+  $('sOpp').firstChild.textContent = foe; $('sOpp').lastChild.textContent = score.opp; $('sMe').firstChild.textContent = score.me;
+  if (inGame) return;
+  document.querySelector('claude-share').style.display = phase === 'end' || o.length || relink ? 'none' : '';
+  show('go', (phase === 'home' && net !== 'brak') || phase === 'end'); show('bot', phase === 'home'); show('quit', phase === 'wait' || phase === 'end');
+  show('join', !!call && phase !== 'menu'); if (call) put('join', call.g === me.g ? 'Zagraj z rywalem' : 'Dołącz: ' + G.games[call.g].name);
+  for (const id in G.games) document.querySelector('#card-' + id + ' i').hidden = !o.some(p => p.on && p.g === id);
+  show('room', !!room?.code && net !== 'brak' && (phase === 'menu' || phase === 'wait')); show('fresh', phase === 'menu'); show('head', phase !== 'menu');
+  if (room?.code) { put('code', room.code); put('count', room.full ? 'pełny, grają tu już dwa telefony' : net === 'łączę' ? 'łączę…' : o.length ? '2 z 2 telefonów' : '1 z 2 telefonów'); }
+  put('fresh', now - sureNew < 2500 ? 'Rozłączyć?' : 'Nowy link');
+  const shape = phase + [...document.querySelectorAll('#sheet button')].map(b => b.offsetParent ? 1 : 0).join('');
+  if (shape !== layout) { layout = shape; safe = now + 350; }
+  document.documentElement.style.setProperty('--sh', $('sheet').offsetHeight + 'px');
+  const off = 'Tutaj nie ma połączenia z drugim telefonem. Otwórz link w Safari albo poćwicz z komputerem.';
+  const busy = 'W tym pokoju są już dwie osoby. Wróć do menu i stuknij Nowy link, aby założyć własny.';
+  const calling = call && 'Rywal czeka w grze ' + G.games[call.g].name + '.';
+  if (phase === 'menu') {
+    put('info', net === 'brak' ? off : room?.full ? 'W tym pokoju są już dwie osoby. Stuknij Nowy link, aby założyć własny.' : call ? 'Drugi gracz już czeka. Wybierz tę samą grę.'
+      : o.length ? 'Drugi telefon już tu jest. Wybierzcie tę samą grę.' : now - freshAt < 8000 ? 'Nowy pokój gotowy. Wyślij link drugiej osobie.' : 'Wyślij link drugiej osobie. Konto nie jest potrzebne.');
+  } else if (phase === 'home') {
+    put('go', 'Gram'); put('head', game.head);
+    put('info', net === 'brak' ? off : calling || (o.some(p => p.on && p.g === me.g) ? 'Drugi gracz już czeka. Stuknij Gram!' : game.rule + ' Oboje stuknijcie Gram.'));
+  } else if (phase === 'wait') {
+    const pal = o.find(p => p.peer === last);
+    put('quit', 'Anuluj'); put('head', 'Czekam na rywala');
+    put('info', net === 'brak' ? off : room?.full ? busy : net === 'łączę' ? 'Łączę się z drugim telefonem…'
+      : relink ? 'Połączenie się zerwało. Łączę ponownie…' : calling
+      || (pal?.on && pal.vs === self() ? 'Czekam, aż rywal stuknie Rewanż.'
+      : pal && !pal.on ? 'Rywal jest w menu. Niech wybierze tę grę i stuknie Gram.'
+      : note + (o.length ? 'Drugi telefon już tu jest. Niech wybierze tę grę i stuknie Gram.' : last ? 'Otwórzcie oboje ten sam link albo wyślij go jeszcze raz.' : 'Wyślij link drugiej osobie. Gra ruszy, gdy wybierze tę grę i stuknie Gram.')));
+  } else {
+    const r = mode === 'net' ? G.rival() : null;
+    put('go', 'Rewanż'); put('quit', 'Koniec'); put('head', G.won ? 'Wygrana!' : game.lose);
+    put('info', (game.result?.() || '') + `Ty ${score.me} : ${score.opp} ${foe}` + (call ? '. ' + calling
+      : mode === 'bot' ? '' : relink ? '. Łączę ponownie…' : !r || !r.on ? '. Rywal wyszedł z gry.' : r.r > me.r ? '. Rywal chce rewanżu!' : ''));
+  }
+}
+
+/* ---------- Tło i wspólne rysowanie ---------- */
+G.at = (el, x, y, k = 1, rot = 0, sx = 1, sy = 1) => el.setAttribute('transform', `translate(${x} ${y}) rotate(${rot}) scale(${k * sx} ${k * sy})`);
+G.big = (word, x, y, digits) => {
+  const b = $('big'); if (b.textContent !== word) b.textContent = word;
+  b.setAttribute('x', x); b.setAttribute('y', y); b.setAttribute('font-size', digits ? 130 : Math.min(76, G.W * 1.5 / Math.max(1, word.length)));
+};
+G.countdown = now => String(Math.min(3, Math.max(1, Math.ceil((G.t0 - now) / 1000))));
+
+function land() {
+  const W = G.W = innerWidth, H = G.H = innerHeight;
+  const e = Math.max(26, W * .09), bank = s => { let d = `M${s < 0 ? -20 : W + 20} -20`; for (let y = -20, i = 0; y < H + 60; y += 74, i++) { const x = e * (i % 2 ? 1.05 : .5); d += `Q${s < 0 ? x + 16 : W - x - 16} ${y + 37} ${s < 0 ? x : W - x} ${y + 74}`; } return d + `L${s < 0 ? -20 : W + 20} ${H + 80}Z`; };
+  const streak = [[.2, .2], [.62, .12], [.72, .62], [.22, .7], [.5, .86], [.68, .34]].map(([x, y], i) => `<path d="M${W * x} ${H * y}l${46 + i * 7}-${30 + i * 4}m-22 34 l24-16" stroke="var(--streak)" stroke-width="5" stroke-linecap="round"/>`).join('');
+  const pines = [[.03, .3, 1], [.97, .2, .9], [.98, .56, 1.15], [.02, .62, .85], [.96, .93, 1]].map(([x, y, s]) => `<use href="#pine" transform="translate(${W * x} ${H * y}) scale(${s})"/>`).join('');
+  $('land').innerHTML = streak + `<g fill="var(--shade)" opacity=".55" transform="translate(0 9)"><path d="${bank(-1)}"/><path d="${bank(1)}"/></g><g fill="var(--snow)"><path d="${bank(-1)}"/><path d="${bank(1)}"/></g>` + pines;
+  for (const id in G.games) G.games[id].resize?.();
+}
+
+function skins() {                          // mniejszy identyfikator = pingwin, tak samo na obu telefonach
+  const id = self(); G.penguin = G.mode === 'bot' || !me.vs || !id || id < me.vs;
+}
+function frame(now) {
+  step(now); settle(now);
+  G.sheetH = $('sheet').offsetHeight;
+  for (const id in G.games) G.games[id].show(G.phase !== 'menu' && G.game === G.games[id]);
+  if (G.phase === 'menu') G.big('', 0, 0); else G.game.render(now, (now - G.t0) / 1000);
+  requestAnimationFrame(frame);
+}
+
+G.start = async () => {
+  for (const id in G.games) $('card-' + id).onclick = () => { pick(id); G.push(); draw(); };
+  addEventListener('resize', land); land(); skins(); draw(); requestAnimationFrame(frame);
+  setInterval(() => { skins(); draw(); }, 200);
+  try { room = await window.claude?.use('room') || null; } catch { room = null; }   // pokój z pliku room.js
+  if (!room) { net = 'brak'; return draw(); }
+  const dead = () => { net = 'brak'; if (G.mode === 'net' && G.phase !== 'menu') { G.phase = 'home'; me.on = false; me.vs = null; } draw(); };
+  room.onConnection(c => { if (c) { net = 'ok'; G.push(); draw(); } }, dead);
+  room.onPeers(() => {}, dead);
+};
+}

@@ -5,7 +5,7 @@
 const rnd = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
 const keep = (k, v) => { try { return sessionStorage[k] ||= v; } catch { return v; } };
 let code = location.hash.slice(1);
-if (!/^[a-z0-9]{8,20}$/.test(code)) { code = rnd(10); history.replaceState(null, '', '#' + code); }
+if (!/^[a-z0-9]{8,20}$/.test(code)) { code = rnd(8); history.replaceState(null, '', '#' + code); }
 addEventListener('hashchange', () => location.reload());
 
 const me = rnd(12), guest = keep('lina-gosc', rnd(12)), token = keep('lina-token', rnd(12));
@@ -69,6 +69,10 @@ addEventListener('pageshow', e => { if (e.persisted) start(); });
 
 const room = {
   get full() { return full; },
+  get code() { return code; },
+  renew() {                                          // nowy pokój, czyli nowy adres; stary rywal zostaje w starym
+    code = rnd(8); history.replaceState(null, '', '#' + code); met = full = false; start();
+  },
   peers: () => other ? [view(me, mine, true), other] : [view(me, mine, true)],
   presence: async p => { mine = { ...mine, ...p }; for (const k in mine) if (mine[k] === null) delete mine[k]; send(); },
   onPeers() {},
