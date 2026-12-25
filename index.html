@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Przeciąganie liny</title>
+<meta name="description" content="Gra dla dwóch osób na dwóch telefonach. Bez konta i bez instalacji.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --ice:light-dark(#4fcad3,#11697c);--streak:light-dark(#a5ecee,#2c8a9b);--snow:light-dark(#fff,#d5ecf1);--shade:light-dark(#2fa9b6,#0a4b5b);
+  --rim:light-dark(#d9fbfb,#8fd3dc);--water:#0b2545;--sheet:light-dark(#fff,#0b2545);--ink:light-dark(#0b2545,#f1fbfc);--soft:light-dark(#3f5a78,#a9c9d6);
+  --red:#e5243b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;background:var(--ice);color:var(--ink);font:600 17px/1.4 Nunito,system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1,h2,.num,button,.score{font-family:"Baloo 2","Arial Rounded MT Bold",system-ui,sans-serif;font-weight:800}
+h1{position:absolute;top:0;left:0;right:0;margin:0;padding:22px 16px 0;text-align:center;font-size:clamp(34px,10vw,52px);line-height:1.05;color:#0b2545;pointer-events:none}
+:root[data-theme=dark] h1{color:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) h1{color:#fff}}
+#sheet{position:absolute;left:0;right:0;bottom:0;margin:auto;max-width:520px;padding:22px 20px 24px;background:var(--sheet);border-radius:28px 28px 0 0;text-align:center;display:grid;gap:12px}
+h2{margin:0;font-size:clamp(25px,7.6vw,32px);line-height:1.05}
+#sheet p{margin:0;color:var(--soft);text-wrap:balance}
+button{width:100%;min-height:48px;border:0;border-radius:16px;font-size:19px;color:var(--ink);background:none;cursor:pointer;touch-action:manipulation}
+#go{min-height:64px;font-size:28px;color:#fff;background:var(--red);box-shadow:0 5px 0 #a51226}
+#go:active{transform:translateY(4px);box-shadow:0 1px 0 #a51226}
+#bot,#quit,#invite{box-shadow:inset 0 0 0 2px light-dark(#c3dbe3,#33547a)}
+button:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}
+.score,#hint{position:absolute;padding:8px 14px;border-radius:18px;background:var(--sheet);color:var(--ink);pointer-events:none}
+.score{left:14px;font-size:16px;line-height:1.1;text-align:center;min-width:72px}
+.score b{display:block;font-size:40px;line-height:1}
+#sOpp{top:16px}#sMe{bottom:16px}
+#hint{right:14px;bottom:16px;font:800 18px/1.2 "Baloo 2",system-ui,sans-serif}
+</style>
+<script src="peerjs.min.js"></script>
+<script src="room.js"></script>
+</head>
+<body>
+<svg id="stage" aria-hidden="true">
+  <defs>
+    <clipPath id="dip"><rect x="-90" y="-120" width="180" height="138"/></clipPath>
+    <g id="pine">
+      <ellipse cx="9" cy="3" rx="24" ry="7" fill="var(--shade)" opacity=".5"/>
+      <rect x="-4" y="-10" width="8" height="13" fill="#6b3f2a"/>
+      <path d="M0-78 24-42H12L30-8H-30L-12-42H-24Z" fill="#14735a"/>
+      <path d="M0-78 24-42H12L30-8H6Z" fill="#0d5846"/>
+      <path d="M0-78 13-58Q6-62 1-57-5-52-13-58ZM-20-27Q-8-34 0-26 9-20 20-27L12-42H-12Z" fill="var(--snow)"/>
+    </g>
+    <g id="penguin">
+      <path d="M-34 52Q-20 40-6 52L-8 60H-36ZM34 52Q20 40 6 52L8 60H36Z" fill="#ff9d1c"/>
+      <path d="M0-60C34-60 40-28 42 6 45 42 26 56 0 56S-45 42-42 6C-40-28-34-60 0-60Z" fill="#17305c"/>
+      <path d="M0-60C34-60 40-28 42 6 45 42 26 56 0 56 26 46 32 26 28-4 26-34 18-52 0-60Z" fill="#0d2044"/>
+      <path d="M0-14C22-14 29 4 29 22 29 44 16 53 0 53S-29 44-29 22C-29 4-22-14 0-14Z" fill="#fff"/>
+      <path d="M-26-26C-28-44-8-50 0-36 8-50 28-44 26-26 24-12 10-8 0-8S-24-12-26-26Z" fill="#fff"/>
+      <circle cx="-12" cy="-30" r="5.5" fill="#0b1a33"/><circle cx="12" cy="-30" r="5.5" fill="#0b1a33"/>
+      <circle cx="-10" cy="-32" r="1.8" fill="#fff"/><circle cx="14" cy="-32" r="1.8" fill="#fff"/>
+      <path d="M-9-22Q0-28 9-22 5-11 0-10-5-11-9-22Z" fill="#ffb21c"/><path d="M-9-22Q0-18 9-22 5-11 0-10-5-11-9-22Z" fill="#ec8a00"/>
+      <path d="M-33-9Q0 8 33-9L35 2Q0 19-35 2Z" fill="#e5243b"/><path d="M13 5 26 1 31 30 18 33Z" fill="#b81529"/>
+    </g>
+    <g id="walrus">
+      <path d="M-40 50Q-26 36-8 50L-8 60H-44ZM40 50Q26 36 8 50L8 60H44Z" fill="#7c3524"/>
+      <path d="M0-58C32-58 40-34 46 4 50 40 32 57 0 57S-50 40-46 4C-40-34-32-58 0-58Z" fill="#b4573a"/>
+      <path d="M0-58C32-58 40-34 46 4 50 40 32 57 0 57 28 46 36 26 31-4 28-36 18-52 0-58Z" fill="#93422c"/>
+      <path d="M0 8C20 8 28 20 28 32 28 46 16 54 0 54S-28 46-28 32C-28 20-20 8 0 8Z" fill="#dc8a64"/>
+      <circle cx="-15" cy="-34" r="5" fill="#2a100a"/><circle cx="15" cy="-34" r="5" fill="#2a100a"/>
+      <circle cx="-13" cy="-36" r="1.7" fill="#fff"/><circle cx="17" cy="-36" r="1.7" fill="#fff"/>
+      <path d="M-15-8-9 26Q-4 22-4-6ZM15-8 9 26Q4 22 4-6Z" fill="#fffaf0"/><path d="M15-8 9 26 9-6Z" fill="#e3d8c2"/>
+      <ellipse cx="-12" cy="-13" rx="16" ry="12" fill="#eaa67f"/><ellipse cx="12" cy="-13" rx="16" ry="12" fill="#eaa67f"/>
+      <ellipse cx="0" cy="-23" rx="8" ry="5.5" fill="#3c170e"/>
+      <path d="M-22-14h.1M-14-9h.1M-13-17h.1M22-14h.1M14-9h.1M13-17h.1" stroke="#8a4630" stroke-width="3" stroke-linecap="round"/>
+      <path d="M-31-44Q0-74 31-44L28-36Q0-54-28-36Z" fill="#ffc21a"/><circle cx="0" cy="-64" r="9" fill="#fff"/>
+    </g>
+  </defs>
+  <g id="land"></g>
+  <g id="hole"></g>
+  <g id="sun"></g>
+  <g id="opp"><ellipse cx="8" cy="59" rx="46" ry="9" fill="var(--shade)" class="sh"/><use/></g>
+  <g id="rope">
+    <line stroke="#7d4a1e" stroke-width="13" stroke-linecap="round"/>
+    <line stroke="#e7b56a" stroke-width="9" stroke-linecap="round"/>
+    <line stroke="#b57b35" stroke-width="9" stroke-dasharray="3 8"/>
+    <g id="flag"><path d="M-11-7H11V7H-11Z" fill="#e5243b"/><path d="M9-5 40-15 33-2 42 9 9 5Z" fill="#e5243b"/><path d="M9 0 33-2 42 9 9 5Z" fill="#b01328"/></g>
+  </g>
+  <g id="me"><ellipse cx="8" cy="59" rx="46" ry="9" fill="var(--shade)" class="sh"/><use/></g>
+  <g id="splash"></g>
+  <text id="big" text-anchor="middle" dominant-baseline="central" fill="#fff" stroke="#0b2545" stroke-width="14" stroke-linejoin="round" paint-order="stroke" class="num"></text>
+</svg>
+<h1 id="title">Przeciąganie liny</h1>
+<div class="score" id="sOpp" hidden>Rywal<b>0</b></div>
+<div class="score" id="sMe" hidden><b>0</b>Ty</div>
+<div id="hint" hidden>Stukaj w ekran!</div>
+<section id="sheet">
+  <h2 id="head">Zepchnij rywala do wody</h2>
+  <p id="info" aria-live="polite">Stukaj w ekran szybciej niż rywal. Wyślij link drugiej osobie i oboje stuknijcie Gram. Konto nie jest potrzebne.</p>
+  <button id="go">Gram</button>
+  <claude-share hidden><button id="invite">Wyślij link</button></claude-share>
+  <button id="bot">Ćwicz z komputerem</button>
+  <button id="quit" hidden>Koniec</button>
+</section>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- Zasady ----------
+   Odległości są ułamkami wysokości planszy. Zwierzak stoi START od środka, każde
+   stuknięcie przewagi przesuwa linę o PULL, a przerębel rośnie z R0 do R1 w GROW sekund.
+   Kto pierwszy zobaczy u siebie, że wpadł, ten ogłasza porażkę (lost). Licznik każdego
+   gracza tylko rośnie i zamiera po porażce, więc obaj nigdy nie przegrają naraz. */
+const START = .25, PULL = .0072, R0 = .1, R1 = .2, GROW = 25;
+const radius = t => R0 + (R1 - R0) * Math.min(1, Math.max(0, t) / GROW);
+const limit = t => (START - radius(t)) / PULL;
+
+let room = null, net = 'łączę';            // 'łączę' | 'ok' | 'brak'
+let phase = 'home', mode = 'net';          // phase: home | wait | count | play | end
+let t0 = 0, endAt = 0, won = false, note = '', gone = 0, ahead = 0, last = null;
+let score = { me: 0, opp: 0 };
+const me = { on: false, vs: null, r: 0, n: 0, lost: 0, won: 0 };
+const bot = { r: 0, n: 0, next: 0 };
+
+/* ---------- Sieć: tylko obecność w pokoju ---------- */
+const int = v => Number.isFinite(v) ? Math.max(0, Math.min(1e6, Math.floor(v))) : 0;
+const read = p => { const q = p.presence || {}; return { peer: p.peer, on: q.on === true, vs: typeof q.vs === 'string' ? q.vs : null, r: int(q.r), n: int(q.n), lost: int(q.lost), won: int(q.won) }; };
+const push = () => { if (mode === 'net' && room) room.presence({ ...me }).catch(() => {}); };
+const everyone = () => room ? room.peers() : [];
+const self = () => everyone().find(p => p.sameTab)?.peer || null;
+const others = () => everyone().filter(p => !p.sameTab && p.kind === 'viewer').map(read);
+
+function rival() {
+  if (mode === 'bot') return { ...bot, lost: 0, won: 0 };
+  const p = everyone().find(p => p.peer === me.vs);
+  return p ? read(p) : null;
+}
+
+function pair() {                          // szukanie rywala, dopóki oboje nie wskażą siebie
+  const id = self(); if (!id) return;
+  const free = others().filter(p => p.on && (!p.vs || p.vs === id)).sort((a, b) => a.peer < b.peer ? -1 : 1);
+  const o = free.find(p => p.peer === me.vs) || free[0];
+  if ((o?.peer || null) !== me.vs) { me.vs = o?.peer || null; push(); }
+  if (!o || o.vs !== id) return;
+  if (o.r > me.r) { me.r = o.r; me.n = 0; push(); }
+  if (o.r === me.r) begin();
+}
+
+/* ---------- Przebieg rundy ---------- */
+function begin() {
+  if (mode === 'net' && me.vs !== last) { last = me.vs; score = { me: 0, opp: 0 }; }
+  phase = 'count'; me.n = 0; push(); t0 = performance.now() + 3000; gone = ahead = 0; note = ''; draw(); }
+
+function finish(win) {
+  phase = 'end'; won = win; endAt = performance.now();
+  me[win ? 'won' : 'lost'] = me.r; score[win ? 'me' : 'opp']++;
+  push(); draw();
+}
+
+function abandon(text) { note = text; me.vs = null; me.r++; me.n = 0; phase = 'wait'; push(); draw(); }
+
+function step(now) {
+  const t = (now - t0) / 1000;
+  if (mode === 'net') {
+    if (phase === 'wait') return pair();
+    if (phase === 'home') return;
+    const o = rival();
+    if (!o || !o.on) {
+      gone ||= now;
+      if (phase !== 'end' && now - gone > (o ? 300 : 4000)) abandon('Rywal wyszedł z gry. ');
+      return;
+    }
+    gone = 0;
+    if (phase === 'end') return;
+    if (o.lost === me.r) return finish(true);
+    if (o.won === me.r) return finish(false);
+    if (o.vs !== self() || o.r > me.r) { phase = 'wait'; return draw(); }
+  }
+  if (phase === 'count' && t >= 0) { phase = 'play'; draw(); }
+  if (phase !== 'play') return;
+  if (mode === 'bot') while (t > bot.next) { bot.n++; bot.next += (.7 + Math.random() * .6) / Math.min(9, 5 + score.me * .5); }
+  const lead = gap();
+  if (-lead >= limit(t)) return finish(false);
+  if (lead < limit(t)) ahead = 0;
+  else if (mode === 'bot') finish(true);
+  else { ahead ||= now; if (now - ahead > 1500) finish(true); }   // rywal zniknął w tle i nie odpowiada
+}
+
+function gap() { const o = rival(); return me.n - (o && o.r === me.r ? o.n : 0); }
+
+function tap() { if (phase === 'play') { me.n++; kick = 1; push(); } }
+
+/* ---------- Przyciski ---------- */
+$('go').onclick = () => {
+  if (phase === 'end' && mode === 'bot') return practice();
+  if (mode === 'bot') { mode = 'net'; score = { me: 0, opp: 0 }; }
+  me.on = true; me.r++; me.n = 0; note = ''; phase = 'wait'; push(); draw();
+};
+function practice() {
+  if (mode !== 'bot') { score = { me: 0, opp: 0 }; last = null; }
+  mode = 'bot'; me.r++; bot.r = me.r; bot.n = 0; bot.next = .3; begin();
+}
+$('bot').onclick = () => { leave(); practice(); };
+$('quit').onclick = () => { leave(); phase = 'home'; draw(); };
+function leave() { me.on = false; me.vs = null; note = ''; if (mode === 'bot') score = { me: 0, opp: 0 }; mode = 'net'; push(); }
+$('stage').addEventListener('pointerdown', e => { e.preventDefault(); tap(); });
+$('stage').addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+addEventListener('gesturestart', e => e.preventDefault());
+addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && phase === 'play') { e.preventDefault(); tap(); } });
+
+/* ---------- Teksty ---------- */
+const put = (id, s) => { if ($(id).textContent !== s) $(id).textContent = s; };
+const show = (id, on) => { $(id).hidden = !on; };
+function draw() {
+  const inGame = phase === 'count' || phase === 'play', o = others();
+  show('sheet', !inGame); show('title', phase === 'home' || phase === 'wait');
+  show('sOpp', inGame); show('sMe', inGame); show('hint', inGame);
+  $('sOpp').lastChild.textContent = score.opp; $('sMe').firstChild.textContent = score.me;
+  if (inGame) return;
+  document.querySelector('claude-share').style.display = phase === 'end' || o.length ? 'none' : '';
+  show('go', phase !== 'wait' && !(net === 'brak' && mode === 'net')); show('bot', phase !== 'end'); show('quit', phase !== 'home');
+  const off = 'Tutaj nie ma połączenia z drugim telefonem. Otwórz link w Safari albo poćwicz z komputerem.';
+  if (phase === 'home') {
+    put('go', 'Gram'); put('head', 'Zepchnij rywala do wody');
+    put('info', net === 'brak' ? off
+      : o.some(p => p.on) ? 'Drugi gracz już czeka. Stuknij Gram!'
+      : o.length ? 'Drugi telefon już tu jest. Oboje stuknijcie Gram.'
+      : 'Stukaj w ekran szybciej niż rywal. Wyślij link drugiej osobie i oboje stuknijcie Gram. Konto nie jest potrzebne.');
+  } else if (phase === 'wait') {
+    put('quit', 'Anuluj'); put('head', 'Czekam na rywala');
+    put('info', net === 'brak' ? off : room?.full ? 'W tej grze są już dwie osoby. Poproś o nowy link albo poćwicz z komputerem.' : net === 'łączę' ? 'Łączę się z drugim telefonem…'
+      : note + (o.length ? 'Drugi telefon już tu jest. Niech stuknie Gram.' : 'Wyślij link drugiej osobie. Gra ruszy, gdy stuknie Gram.'));
+  } else {
+    const r = mode === 'net' ? rival() : null;
+    put('go', 'Rewanż'); put('quit', 'Koniec');
+    put('head', won ? 'Wygrana!' : 'Wpadasz do wody!');
+    put('info', `Ty ${score.me} : ${score.opp} ${mode === 'bot' ? 'Komputer' : 'Rywal'}`
+      + (mode === 'net' ? !r || !r.on ? '. Rywal wyszedł z gry.' : r.r > me.r ? '. Rywal chce rewanżu!' : '' : ''));
+  }
+}
+
+/* ---------- Plansza ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+const jag = [1, .9, 1.05, .93, 1.02, .88, 1, .95, 1.06, .9, 1.01, .94, 1.04, .89, 1, .92];
+const ring = (k, dy = 0) => 'M' + jag.map((j, i) => { const a = i / jag.length * Math.PI * 2; return (Math.cos(a) * j * k).toFixed(3) + ' ' + (Math.sin(a) * j * k + dy).toFixed(3); }).join('L') + 'Z';
+$('hole').innerHTML = `<path d="${ring(1.13)}" fill="var(--rim)"/><path d="${ring(1)}" fill="var(--shade)"/><path d="${ring(.97, .07)}" fill="var(--water)"/>
+<path d="M-.5.2Q-.35.12-.2.2T.1.2M.15.5Q.27.43.4.5T.6.5M-.45-.35Q-.33-.42-.2-.35T0-.35" fill="none" stroke="#2f6d9c" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+<path d="M1.05.1 1.35.02 1.5.16M-1.1-.2-1.33-.3-1.48-.18M.7-.86.86-1.12M-.72.86-.84 1.16-.7 1.3" fill="none" stroke="var(--rim)" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+for (let i = 0; i < 12; i++) $('splash').append(Object.assign(document.createElementNS(NS, 'circle')));
+const drops = [...$('splash').children]; drops.forEach(c => c.setAttribute('fill', '#e6fbff'));
+
+let W = 0, H = 0;
+function land() {
+  W = innerWidth; H = innerHeight;
+  const e = Math.max(26, W * .09), bank = s => { let d = `M${s < 0 ? -20 : W + 20} -20`; for (let y = -20, i = 0; y < H + 60; y += 74, i++) { const x = e * (i % 2 ? 1.05 : .5); d += `Q${s < 0 ? x + 16 : W - x - 16} ${y + 37} ${s < 0 ? x : W - x} ${y + 74}`; } return d + `L${s < 0 ? -20 : W + 20} ${H + 80}Z`; };
+  const streak = [[.2, .2], [.62, .12], [.72, .62], [.22, .7], [.5, .86], [.68, .34]].map(([x, y], i) => `<path d="M${W * x} ${H * y}l${46 + i * 7}-${30 + i * 4}m-22 34 l24-16" stroke="var(--streak)" stroke-width="5" stroke-linecap="round"/>`).join('');
+  const pines = [[.03, .3, 1], [.97, .2, .9], [.98, .56, 1.15], [.02, .62, .85], [.96, .93, 1]].map(([x, y, s]) => `<use href="#pine" transform="translate(${W * x} ${H * y}) scale(${s})"/>`).join('');
+  $('land').innerHTML = streak + `<g fill="var(--shade)" opacity=".55" transform="translate(0 9)"><path d="${bank(-1)}"/><path d="${bank(1)}"/></g><g fill="var(--snow)"><path d="${bank(-1)}"/><path d="${bank(1)}"/></g>` + pines;
+}
+addEventListener('resize', land); land();
+
+let shown = 0, kick = 0, oppKick = 0, lastN = 0, top = 0, bot_ = 0, rad = R0, size = .26, first = true;
+const lines = $('rope').querySelectorAll('line');
+const at = (el, x, y, k, rot, sx = 1, sy = 1) => el.setAttribute('transform', `translate(${x} ${y}) rotate(${rot}) scale(${k * sx} ${k * sy})`);
+
+function frame(now) {
+  step(now);
+  const t = (now - t0) / 1000, inGame = phase === 'count' || phase === 'play', ended = phase === 'end';
+  const ease = first || calm ? 1 : .16;
+  top += ((phase === 'home' || phase === 'wait' ? 70 : ended ? 20 : 0) - top) * ease;
+  size += ((inGame ? .185 : .26) - size) * ease;
+  bot_ += ((inGame ? 0 : $('sheet').offsetHeight) - bot_) * ease; first = false;
+  const S = H - top - bot_, cx = W / 2, cy = top + S / 2, k = Math.min(S * size / 122, W * .34 / 100);
+
+  const target = inGame || ended ? gap() : calm ? 0 : Math.sin(now / 700) * 2.2;
+  shown += (target - shown) * (calm ? 1 : .28);
+  const rTo = phase === 'play' ? radius(t) : ended ? rad : R0; rad += (rTo - rad) * .2;
+  const pull = shown * PULL, fell = ended ? Math.min(1, (now - endAt) / 420) : 0;
+  const o = inGame ? rival() : null, on = o && o.r === me.r ? o.n : 0;
+  if (on > lastN) oppKick = 1; lastN = on; kick *= .8; oppKick *= .8;
+
+  const far = ended ? .33 : .41;
+  let dm = Math.min(far, START + pull), dq = Math.min(far, START - pull);
+  if (ended) won ? dq *= 1 - fell : dm *= 1 - fell;
+  const bob = ended && !calm ? Math.sin(now / 260) * 4 : 0;
+  const ym = cy + dm * S + (ended && !won ? bob : 0), yo = cy - dq * S + (ended && won ? bob : 0);
+  $('hole').setAttribute('transform', `translate(${cx} ${cy}) scale(${Math.min(rad * S * 1.55, W * .4)} ${rad * S})`);
+
+  const jump = ended && !calm ? Math.abs(Math.sin(now / 170)) * 14 : 0, wob = calm ? 0 : 1;
+  const a = kick * wob, b = oppKick * wob;
+  at($('me'), cx, ym - (ended && won ? jump : 0) + a * 6, k, a * (me.n % 2 ? 7 : -7), 1 + a * .06, 1 - a * .08);
+  at($('opp'), cx, yo - (ended && !won ? jump : 0) - b * 6, k, b * (on % 2 ? 7 : -7), 1 + b * .06, 1 - b * .08);
+  for (const [g, wet] of [[$('me'), ended && !won && fell === 1], [$('opp'), ended && won && fell === 1]]) {
+    g.lastElementChild.setAttribute('clip-path', wet ? 'url(#dip)' : 'none'); g.firstElementChild.style.display = wet ? 'none' : '';
+  }
+  // lina: u rywala trzymana przy brzuchu, u gracza nad głową
+  $('rope').style.display = ended && fell === 1 ? 'none' : '';
+  const y1 = yo + 26 * k, y2 = ym - 56 * k;
+  lines.forEach(l => { l.setAttribute('x1', cx); l.setAttribute('x2', cx); l.setAttribute('y1', y1); l.setAttribute('y2', Math.max(y1 + 1, y2)); });
+  lines[2].setAttribute('stroke-dashoffset', -y1);
+  at($('flag'), cx, cy + pull * S, Math.max(.7, k), 0);
+
+  const s = ended ? (now - endAt - 330) / 800 : -1;
+  $('splash').style.display = s > 0 && s < 1 && !calm ? '' : 'none';
+  if (s > 0 && s < 1) drops.forEach((c, i) => { const x = (i - 5.5) / 5.5; c.setAttribute('cx', cx + x * 92 * s * k * 1.4); c.setAttribute('cy', cy - (150 - Math.abs(x) * 70) * k * 4 * s * (1 - s) + 24 * s); c.setAttribute('r', (4 + i % 3 * 3) * (1 - s * .6) * k); });
+
+  const word = phase === 'count' ? String(Math.min(3, Math.max(1, Math.ceil(-t)))) : phase === 'play' && t < .8 ? 'Ciągnij!' : '';
+  if ($('big').textContent !== word) $('big').textContent = word;
+  $('big').setAttribute('x', cx); $('big').setAttribute('y', cy); $('big').setAttribute('font-size', word.length > 1 ? Math.min(76, W * .19) : 130);
+  requestAnimationFrame(frame);
+}
+
+function skins() {                         // mniejszy identyfikator = pingwin, tak samo na obu telefonach
+  const id = self(), p = mode === 'bot' || !me.vs || !id || id < me.vs;
+  $('me').lastElementChild.setAttribute('href', p ? '#penguin' : '#walrus');
+  $('opp').lastElementChild.setAttribute('href', p ? '#walrus' : '#penguin');
+}
+skins(); draw(); requestAnimationFrame(frame);
+setInterval(() => { skins(); draw(); }, 200);
+
+(async () => {
+  // w Claude pokój daje platforma, tutaj plik room.js
+  try { room = await window.claude?.use('room') || null; } catch { room = null; }
+  if (!room) { net = 'brak'; return draw(); }
+  const dead = () => { net = 'brak'; if (mode === 'net' && phase !== 'home') { phase = 'home'; me.on = false; me.vs = null; } draw(); };
+  room.onConnection(c => { if (c) { net = 'ok'; push(); draw(); } }, dead);
+  room.onPeers(() => {}, dead);
+})();
+}
+</script>
+</body>
+</html>
