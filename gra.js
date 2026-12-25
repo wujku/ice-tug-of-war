@@ -11,7 +11,7 @@ const G = window.G = {
   mode: 'net',                              // net | bot
   t0: 0, endAt: 0, won: false, settled: true, penguin: true, W: 0, H: 0, sheetH: 0,
   score: { me: 0, opp: 0 },
-  me: { on: false, g: null, vs: null, r: 0, n: 0, lost: 0, won: 0, p: null },
+  me: { on: false, g: null, vs: null, r: 0, n: 0, lost: 0, won: 0, p: null, s: null },
   bot: { r: 0, n: 0 },
 };
 const me = G.me;
@@ -26,7 +26,8 @@ const read = p => {
   const q = p.presence || {}, d = q.p;
   return { peer: p.peer, on: q.on === true, g: typeof q.g === 'string' ? q.g : 'lina', vs: typeof q.vs === 'string' ? q.vs : null,
     r: int(q.r), n: int(q.n), lost: int(q.lost), won: int(q.won),
-    p: d && typeof d === 'object' ? { k: int(d.k), x: num(d.x, 0, 1), vx: num(d.vx, -9, 9), vy: num(d.vy, -9, 9) } : null };
+    p: d && typeof d === 'object' ? { k: int(d.k), x: num(d.x, 0, 1), vx: num(d.vx, -9, 9), vy: num(d.vy, -9, 9) } : null,
+    s: Array.isArray(q.s) && q.s.length === 6 ? q.s.map((v, i) => num(v, i === 5 ? .5 : -1, 5)) : null };
 };
 G.push = () => { if (G.mode === 'net' && room) room.presence({ ...me }).catch(() => {}); };
 const everyone = () => room ? room.peers() : [];
@@ -44,7 +45,7 @@ function pair() {                           // szukanie rywala, dopóki oboje ni
   const o = free.find(p => p.peer === me.vs) || free[0];
   if ((o?.peer || null) !== me.vs) { me.vs = o?.peer || null; G.push(); }
   if (!o || o.vs !== id) return;
-  if (o.r > me.r) { me.r = o.r; me.n = 0; me.p = null; G.push(); }
+  if (o.r > me.r) { me.r = o.r; me.n = 0; me.p = me.s = null; G.push(); }
   if (o.r === me.r) begin();
 }
 
@@ -52,7 +53,7 @@ function pair() {                           // szukanie rywala, dopóki oboje ni
 function begin() {
   if (lastGame !== me.g || (G.mode === 'net' && me.vs !== last)) G.score = { me: 0, opp: 0 };
   lastGame = me.g; if (G.mode === 'net') last = me.vs;
-  G.phase = 'count'; me.n = 0; me.p = null; G.t0 = performance.now() + 3000; gone = 0; note = '';
+  G.phase = 'count'; me.n = 0; me.p = me.s = null; G.t0 = performance.now() + 3000; gone = 0; note = '';
   skins(); G.game.begin(G.mode === 'bot' ? me.r % 2 === 1 : (self() < me.vs) === (me.r % 2 === 1));   // kto zaczyna: na zmianę
   G.push(); draw();
 }
@@ -61,7 +62,7 @@ G.finish = win => {
   me[win ? 'won' : 'lost'] = me.r; G.score[win ? 'me' : 'opp']++;
   G.push(); draw();
 };
-function abandon(text) { note = text; me.vs = null; me.r++; me.n = 0; me.p = null; G.phase = 'wait'; G.push(); draw(); }
+function abandon(text) { note = text; me.vs = null; me.r++; me.n = 0; me.p = me.s = null; G.phase = 'wait'; G.push(); draw(); }
 
 function step(now) {
   if (G.phase === 'menu' || G.phase === 'home') return;
@@ -80,7 +81,7 @@ function step(now) {
     if (o.vs !== self() || o.r > me.r) { G.phase = 'wait'; return draw(); }
   }
   if (G.phase === 'count' && now >= G.t0) { G.phase = 'play'; draw(); }
-  if (G.phase === 'play') { const o = G.rival(); G.game.step(now, (now - G.t0) / 1000, o.r === me.r ? o : { ...o, n: 0, p: null }); }
+  if (G.phase === 'play') { const o = G.rival(); G.game.step(now, (now - G.t0) / 1000, o.r === me.r ? o : { ...o, n: 0, p: null, s: null }); }
 }
 
 /* ---------- Przyciski ----------
@@ -92,10 +93,10 @@ $('sheet').addEventListener('click', e => { if (performance.now() < safe && e.ta
 function settle(now) { if (G.phase === 'end' && !G.settled && now - G.endAt > 1400 && now - touched > 500) { G.settled = true; draw(); } }
 
 function pick(id) { G.game = G.games[id]; me.g = id; G.phase = 'home'; }
-function leave() { me.on = false; me.vs = null; me.p = null; note = ''; if (G.mode === 'bot') lastGame = null; G.mode = 'net'; G.push(); }
+function leave() { me.on = false; me.vs = null; me.p = me.s = null; note = ''; if (G.mode === 'bot') lastGame = null; G.mode = 'net'; G.push(); }
 function ready() {
   if (G.mode === 'bot') { G.mode = 'net'; lastGame = null; }
-  me.on = true; me.r++; me.n = 0; me.p = null; note = ''; G.phase = 'wait'; G.push(); draw();
+  me.on = true; me.r++; me.n = 0; me.p = me.s = null; note = ''; G.phase = 'wait'; G.push(); draw();
 }
 function practice() {
   if (G.mode !== 'bot') { lastGame = null; last = null; }

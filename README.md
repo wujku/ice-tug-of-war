@@ -4,7 +4,7 @@ Gry dla dwóch osób na dwóch telefonach. Bez konta i bez instalacji.
 
 **Zagraj: https://wujku.github.io/ice-tug-of-war/**
 
-- **Cymbergaj:** telefony leżą górnymi krawędziami do siebie i tworzą jedno lodowisko. Krążek przelatuje z ekranu na ekran, gra toczy się do 5 goli.
+- **Cymbergaj:** telefony leżą górnymi krawędziami do siebie i tworzą jedno lodowisko. Krążek przelatuje z ekranu na ekran, gra toczy się do 5 goli. W długiej wymianie krążek przyspiesza, a mapka pokazuje połowę rywala.
 - **Przeciąganie liny:** kto szybciej stuka, ten wciąga rywala do przerębla.
 
 1. Otwórz stronę i stuknij **Wyślij link**. Kod pokoju widać w menu, a **Nowy link** zakłada nowy pokój.
@@ -24,6 +24,8 @@ To statyczna strona, nie ma kroku budowania.
 - `peerjs.min.js`: [PeerJS](https://peerjs.com) 1.5.5, licencja MIT (`LICENSE-peerjs.txt`).
 
 Telefony odnajdują się przez publiczny serwer PeerJS (`0.peerjs.com`), potem łączą się bezpośrednio, a gdy sieć na to nie pozwala, przez publiczne serwery pośredniczące PeerJS.
+
+Trudność cymbergaja ustawia się w jednym miejscu: stała `K` na początku `cymbergaj.js` (wielkość pionka, krążka i bramki, prędkości).
 
 Po zmianie pliku `.js` podnieś numer `?v=` w `index.html`, żeby telefony nie używały starej kopii.
 
