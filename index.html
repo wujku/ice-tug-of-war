@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Gry na dwa telefony</title>
-<meta name="description" content="Kręgle, bitwa na śnieżki, wieża z prezentów, cymbergaj i przeciąganie liny dla dwóch osób na dwóch telefonach. Bez konta i bez instalacji.">
+<meta name="description" content="Hop po lodzie, kręgle, bitwa na śnieżki, wieża z prezentów, cymbergaj i przeciąganie liny dla dwóch osób na dwóch telefonach. Bez konta i bez instalacji.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Nunito:wght@600;800&display=swap">
 <style>
@@ -43,10 +43,9 @@ button{width:100%;min-height:48px;border:0;border-radius:16px;font-size:19px;col
 #nickNo{box-shadow:inset 0 0 0 2px light-dark(#c3dbe3,#33547a)}#nickOk{background:var(--red);color:#fff}
 #join{background:#ffc21a;color:#0b2545;box-shadow:none}
 #back,#exit{position:absolute;top:14px;width:auto;min-width:44px;min-height:44px;padding:0 12px;border-radius:22px;background:var(--sheet);font-size:17px;line-height:1}
-#back{left:12px}#exit{right:12px}
+#back{left:12px}#exit{right:12px}#exit,#hint{box-shadow:0 2px 8px rgba(11,37,69,.3)}
 #back svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
-#menu{position:absolute;top:80px;left:16px;right:16px;bottom:calc(var(--sh,200px) + 14px);max-width:488px;margin:auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:14px 10px}
-.card{grid-column:span 2}.card:nth-child(4){grid-column:2/span 2}
+#menu{position:absolute;top:80px;left:16px;right:16px;bottom:calc(var(--sh,200px) + 14px);max-width:488px;margin:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:14px 10px}
 .card{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;padding:0;overflow:hidden;border-radius:20px;background:var(--sheet);box-shadow:0 5px 0 var(--shade)}
 .card:active{transform:translateY(3px);box-shadow:0 2px 0 var(--shade)}
 .card svg{display:block;width:100%;height:100%;min-height:0}
@@ -63,7 +62,7 @@ button:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}
 #hint{right:14px;bottom:16px;font:800 18px/1.2 "Baloo 2",system-ui,sans-serif}
 </style>
 <script src="peerjs.min.js"></script>
-<script src="room.js?v=9"></script>
+<script src="room.js?v=10"></script>
 </head>
 <body>
 <svg id="stage" aria-hidden="true">
@@ -116,6 +115,18 @@ button:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}
     <g id="puck"><circle r="60" fill="#0b2545"/><circle r="60" cy="-7" fill="#e5243b"/><circle r="40" cy="-7" fill="none" stroke="#ff7a86" stroke-width="7"/></g>
     <g id="phone"><rect x="-150" y="-41" width="150" height="82" rx="15" fill="#0b2545"/><rect x="-144" y="-35" width="140" height="70" rx="9" fill="#c9f4f5"/>
       <path d="M-4-24A24 24 0 0 0-4 24" fill="none" stroke="#fff" stroke-width="4"/><rect x="-144" y="-17" width="7" height="34" fill="#0b2545"/><path d="M-4-35V35" stroke="#e5243b" stroke-width="5"/></g>
+    <g id="hpSled"><ellipse cx="2" cy="4" rx="104" ry="10" fill="#0b2545" opacity=".18"/><path d="M-104-6H-14Q6-6 8-22" fill="none" stroke="#d99400" stroke-width="7" stroke-linecap="round"/><path d="M-84-20V-6M-26-20V-6" stroke="#d99400" stroke-width="6"/>
+      <rect x="-82" y="-74" width="30" height="34" rx="3" fill="#14735a"/><path d="M-67-74V-40M-82-60H-52" stroke="#ffc21a" stroke-width="6"/><rect x="-52" y="-64" width="24" height="26" rx="3" fill="#ffc21a"/><path d="M-40-64V-38" stroke="#e5243b" stroke-width="6"/>
+      <path d="M-102-62Q-84-44-30-44-14-44-10-60H4Q4-18-22-18H-80Q-102-22-102-62Z" fill="#e5243b" stroke="#0b2545" stroke-width="3.5"/><path d="M0-40Q26-34 52-42" fill="none" stroke="#7d4a1e" stroke-width="4"/>
+      <path d="M46-26V0M56-24V0M74-26V0M84-28V0" stroke="#7c4a2a" stroke-width="6" stroke-linecap="round"/><path d="M40-34Q40-50 62-50 78-50 82-70L96-66Q96-26 78-24H52Q40-24 40-34Z" fill="#a9693d"/><ellipse cx="92" cy="-72" rx="14" ry="10" fill="#a9693d"/><path d="M84-80Q74-96 82-104M80-94 70-98M92-82Q94-98 104-102M97-94 106-92" fill="none" stroke="#7c4a2a" stroke-width="4.5" stroke-linecap="round"/><circle cx="105" cy="-70" r="5.5" fill="#e5243b"/><circle cx="93" cy="-75" r="2.6" fill="#0b2545"/></g>
+    <g id="hpPlow"><ellipse cx="2" cy="4" rx="90" ry="10" fill="#0b2545" opacity=".18"/><rect x="-80" y="-26" width="136" height="27" rx="13" fill="#0b2545"/><path d="M-66-12H42" stroke="#5b7ba0" stroke-width="11" stroke-dasharray="11 9" stroke-linecap="round"/>
+      <path d="M-74-30V-52Q-74-58-66-58H40Q54-56 56-30Z" fill="#ff9d1c" stroke="#0b2545" stroke-width="3.5"/><path d="M-34-58V-88Q-34-94-27-94H8Q15-94 20-86L32-58Z" fill="#ff9d1c" stroke="#0b2545" stroke-width="3.5"/><path d="M-22-62V-82H4L14-62Z" fill="#c9f4f5"/><path d="M-30-94Q-6-104 12-94Z" fill="#fff"/><rect x="-8" y="-106" width="12" height="10" rx="4" fill="#e5243b"/>
+      <path d="M56-24H72M56-12H72" stroke="#0b2545" stroke-width="6"/><path d="M72-40Q88-20 86 2H74Q78-18 66-36Z" fill="#8fa9c0" stroke="#0b2545" stroke-width="3.5"/></g>
+    <g id="hpTrain"><ellipse cy="4" rx="398" ry="9" fill="#0b2545" opacity=".2"/>
+      <g stroke="#0b2545" stroke-width="4"><rect x="-396" y="-78" width="186" height="66" rx="9" fill="#14735a"/><rect x="-196" y="-78" width="186" height="66" rx="9" fill="#ffc21a"/><rect x="4" y="-78" width="186" height="66" rx="9" fill="#14735a"/><path d="M206-12V-94H268V-62H372Q392-62 392-40V-12Z" fill="#e5243b"/><rect x="336" y="-92" width="22" height="30" fill="#0b2545"/><path d="M-210-24H-196M-10-24H4M190-24H206" stroke-width="8"/></g>
+      <path d="M-400-76Q-396-90-380-88H-226Q-208-90-206-76ZM-200-76Q-196-90-180-88H-26Q-8-90-6-76ZM0-76Q4-90 20-88H174Q192-90 194-76ZM200-92Q204-106 220-104H256Q272-106 274-92Z" fill="#fff"/>
+      <path d="M-372-60h30v24h-30ZM-318-60h30v24h-30ZM-264-60h30v24h-30ZM-172-60h30v24h-30ZM-118-60h30v24h-30ZM-64-60h30v24h-30ZM28-60h30v24h-30ZM82-60h30v24h-30ZM136-60h30v24h-30ZM222-82h30v26h-30Z" fill="#fff3c4"/><circle cx="388" cy="-40" r="8" fill="#ffc21a"/>
+      <g fill="#0b2545"><circle cx="-360" cy="-8" r="13"/><circle cx="-246" cy="-8" r="13"/><circle cx="-160" cy="-8" r="13"/><circle cx="-46" cy="-8" r="13"/><circle cx="40" cy="-8" r="13"/><circle cx="154" cy="-8" r="13"/><circle cx="230" cy="-8" r="13"/><circle cx="290" cy="-8" r="13"/><circle cx="350" cy="-8" r="13"/></g></g>
   </defs>
   <g id="land"></g>
   <g id="lina">
@@ -135,10 +146,16 @@ button:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}
   <g id="wieza"></g>
   <g id="sniezki"></g>
   <g id="kregle"></g>
+  <g id="hop"></g>
   <text id="big" text-anchor="middle" dominant-baseline="central" fill="#fff" stroke="#0b2545" stroke-width="14" stroke-linejoin="round" paint-order="stroke" class="num"></text>
 </svg>
 <h1 id="title">Gry na dwa telefony</h1>
 <nav id="menu">
+  <button class="card" id="card-hop"><svg viewBox="-80 -66 160 132" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <rect x="-300" y="-300" width="600" height="600" fill="#fff"/><rect x="-300" y="-46" width="600" height="38" fill="#9fd3e3"/><path d="M-300-36H300M-300-18H300" stroke="#d5eef5" stroke-width="3" stroke-dasharray="22 12"/><rect x="-300" y="-8" width="600" height="46" fill="#1f7fae"/>
+    <path d="M-34 8Q-36-2-24-3L28-5Q38-4 37 8L33 24Q0 31-30 24Z" fill="#fff"/><path d="M-300 14H-52Q-46 24-52 30H-300ZM300 6H58Q50 18 58 26H300Z" fill="#fff"/><use href="#pine" transform="translate(-60 -47) scale(.4)"/><use href="#pine" transform="translate(56 64) scale(.45)"/><use href="#pine" transform="translate(-58 66) scale(.4)"/>
+    <use href="#hpSled" transform="translate(14 -13) scale(.52)"/><use href="#penguin" transform="translate(0 -4) scale(.4)"/></svg>
+    <span>Hop po lodzie<i hidden>Rywal czeka</i></span></button>
   <button class="card" id="card-kregle"><svg viewBox="-80 -66 160 132" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
     <rect x="-300" y="-300" width="600" height="600" fill="#0b2545"/><path d="M-46 4H46L96 300H-96Z" fill="#c9f4f5"/>
     <g id="cardPin" transform="translate(-34 8) scale(1.75)"><path d="M-4.2 0C-6.8-6-6.5-12-4.6-17-3.6-20-3-22-3.4-25A4 4 0 1 1 3.4-25C3-22 3.6-20 4.6-17 6.5-12 6.8-6 4.2 0Z" fill="#fff" stroke="#0b2545" stroke-width=".9"/><path d="M-3.6-20.4H3.6M-4.1-18H4.1" stroke="#e5243b" stroke-width="1.4"/><path d="M-4-27.6Q-3-36 5-34.6 2.6-32 4-27.6Z" fill="#e5243b"/><rect x="-4.9" y="-29" width="9.8" height="2.9" rx="1.4" fill="#fff" stroke="#0b2545" stroke-opacity=".35" stroke-width=".5"/><circle cx="5.4" cy="-34.2" r="1.9" fill="#fff" stroke="#0b2545" stroke-opacity=".35" stroke-width=".5"/></g><use href="#cardPin" transform="translate(34 0)"/><use href="#cardPin" transform="translate(68 0)"/><use href="#cardPin" transform="translate(17 10)"/><use href="#cardPin" transform="translate(51 10)"/><use href="#cardPin" transform="translate(34 20)"/>
@@ -188,12 +205,13 @@ button:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}
   </div>
 </form>
 
-<script src="gra.js?v=9"></script>
-<script src="lina.js?v=9"></script>
-<script src="cymbergaj.js?v=9"></script>
-<script src="wieza.js?v=9"></script>
-<script src="sniezki.js?v=9"></script>
-<script src="kregle.js?v=9"></script>
+<script src="gra.js?v=10"></script>
+<script src="lina.js?v=10"></script>
+<script src="cymbergaj.js?v=10"></script>
+<script src="wieza.js?v=10"></script>
+<script src="sniezki.js?v=10"></script>
+<script src="kregle.js?v=10"></script>
+<script src="hop.js?v=10"></script>
 <script>G.start();</script>
 </body>
 </html>
