@@ -2,9 +2,15 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
-<title>Gry na dwa telefony</title>
+<title>Zimowe Gry</title>
 <meta name="description" content="Foczy curling, mini golf, chlup!, hop po lodzie, kręgle, bitwa na śnieżki, wieża z prezentów, cymbergaj i przeciąganie liny dla dwóch osób na dwóch telefonach. Bez konta i bez instalacji.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon.png" sizes="96x96" type="image/png">
+<!-- ikona na ekranie głównym; celowo bez manifestu, bo wtedy iPhone zapisuje pełny adres razem z kodem pokoju -->
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Zimowe Gry"><meta name="application-name" content="Zimowe Gry">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#4fcad3" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#11697c" media="(prefers-color-scheme:dark)">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Nunito:wght@600;800&display=swap">
 <style>
 :root{color-scheme:light dark;
@@ -21,7 +27,7 @@ body{position:fixed;inset:0;background:var(--ice);color:var(--ink);font:600 17px
 h1,h2,.num,button,.score{font-family:"Baloo 2","Arial Rounded MT Bold",system-ui,sans-serif;font-weight:800}
 h1{position:absolute;top:0;left:0;right:0;margin:0;padding:22px 56px 0;text-align:center;font-size:clamp(30px,9vw,46px);line-height:1.05;color:light-dark(#0b2545,#fff);pointer-events:none;white-space:nowrap}
 body:not(.menu) h1{font-size:clamp(22px,7.6vw,44px);padding-top:25px}body.menu h1{padding-inline:12px}
-#sheet{position:absolute;left:0;right:0;bottom:0;margin:auto;max-width:520px;padding:22px 20px 24px;background:var(--sheet);border-radius:28px 28px 0 0;text-align:center;display:grid;gap:12px}
+#sheet{position:absolute;left:0;right:0;bottom:0;margin:auto;max-width:520px;padding:22px 20px calc(24px + env(safe-area-inset-bottom,0px));background:var(--sheet);border-radius:28px 28px 0 0;text-align:center;display:grid;gap:12px}
 h2{margin:0;font-size:clamp(25px,7.6vw,32px);line-height:1.05}
 #sheet p{margin:0;color:var(--soft);text-wrap:balance}
 button{width:100%;min-height:48px;border:0;border-radius:16px;font-size:19px;color:var(--ink);background:none;cursor:pointer;touch-action:manipulation}
@@ -33,13 +39,19 @@ button{width:100%;min-height:48px;border:0;border-radius:16px;font-size:19px;col
 #room b{font-weight:800;letter-spacing:.04em;-webkit-user-select:text;user-select:text}
 #room small{display:block;font-size:14px;color:var(--soft)}
 #fresh,#rename{min-height:44px;padding:0 14px;font-size:16px;background:var(--sheet)}
-#nick{position:absolute;inset:0;padding:64px 16px 16px;background:rgba(11,37,69,.72)}
+#nick{position:absolute;inset:0;overflow:auto;padding:clamp(12px,6vh,64px) 16px 16px;background:rgba(11,37,69,.72)}
 #nick div{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:440px;margin:auto;padding:20px;border-radius:24px;background:var(--sheet)}
-#nick label,#nick input,#nick p{grid-column:1/-1;margin:0}
-#nick label{font:800 24px/1.1 "Baloo 2",system-ui,sans-serif}
+#nick div>label,#name,#cast,#nick p{grid-column:1/-1;margin:0}
+#nick div>label,#cast legend{padding:0;font:800 24px/1.1 "Baloo 2",system-ui,sans-serif}
+#cast{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0;border:0}#cast legend{margin-bottom:8px}
+#cast label{position:relative;display:grid;justify-items:center;padding:6px 4px 3px;border-radius:14px;background:light-dark(#d9f1f4,#16355f);font:800 15px/1.25 "Baloo 2",system-ui,sans-serif;cursor:pointer}
+#cast svg{display:block;width:100%;height:clamp(50px,10.5vh,78px)}#cast input{position:absolute;inset:0;margin:0;opacity:0}
+#cast label:has(:checked){background:#ffc21a;color:#0b2545}#cast label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+#cast i{position:absolute;top:4px;left:50%;max-width:calc(100% - 8px);transform:translateX(-50%);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 8px;border-radius:10px;background:#0b2545;color:#fff;font-style:normal;font-size:12px}
+#nickRow{display:flex;align-items:center;gap:9px}#nickRow svg{flex:none;width:36px;height:36px}#nickRow span{overflow:hidden;text-overflow:ellipsis}
 #nick p{font-size:15px;color:var(--soft)}
-#nick input{width:100%;min-height:54px;padding:0 16px;border:2px solid light-dark(#9fc3cd,#4b7199);border-radius:14px;background:light-dark(#fff,#071a33);color:var(--ink);font:800 22px "Baloo 2",system-ui,sans-serif;-webkit-user-select:text;user-select:text}
-#nick input:focus{outline:3px solid #ffc21a;outline-offset:1px}
+#name{width:100%;min-height:54px;padding:0 16px;border:2px solid light-dark(#9fc3cd,#4b7199);border-radius:14px;background:light-dark(#fff,#071a33);color:var(--ink);font:800 22px "Baloo 2",system-ui,sans-serif;-webkit-user-select:text;user-select:text}
+#name:focus{outline:3px solid #ffc21a;outline-offset:1px}
 #nickNo{box-shadow:inset 0 0 0 2px light-dark(#c3dbe3,#33547a)}#nickOk{background:var(--red);color:#fff}
 #join{background:#ffc21a;color:#0b2545;box-shadow:none}
 #back,#exit{position:absolute;top:14px;width:auto;min-width:44px;min-height:44px;padding:0 12px;border-radius:22px;background:var(--sheet);font-size:17px;line-height:1}
@@ -53,16 +65,16 @@ button{width:100%;min-height:48px;border:0;border-radius:16px;font-size:19px;col
 .card i{position:absolute;top:6px;left:50%;max-width:calc(100% - 8px);transform:translateX(-50%);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 9px;border-radius:13px;background:#ffc21a;color:#0b2545;font-style:normal;font-size:14px;line-height:1.2}
 .tale text{font-family:"Baloo 2",system-ui,sans-serif;font-weight:800;text-anchor:middle;fill:var(--ink)}
 .ice{fill:#fff;font-family:"Baloo 2",system-ui,sans-serif;font-weight:800;text-anchor:middle}
-@media(max-height:620px){#menu{gap:9px 9px}.card span{min-height:1.5em;padding-block:0}#sheet{gap:9px;padding-block:16px 18px}#go{min-height:56px}#menu{top:66px}h1{padding-top:14px}body:not(.menu) h1{padding-top:24px}}
+@media(max-height:620px){#menu{gap:9px 9px}.card span{min-height:1.5em;padding-block:0}#sheet{gap:9px;padding-block:16px calc(18px + env(safe-area-inset-bottom,0px))}#go{min-height:56px}#menu{top:66px}h1{padding-top:14px}body:not(.menu) h1{padding-top:24px}}
 button:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}
 .score,#hint{position:absolute;padding:8px 14px;border-radius:18px;background:var(--sheet);color:var(--ink);pointer-events:none}
 .score{left:14px;font-size:16px;line-height:1.1;text-align:center;min-width:72px;max-width:60vw;white-space:nowrap}
 .score b{display:block;font-size:40px;line-height:1}
 #sOpp{top:16px}#sMe{bottom:16px}
-#hint{right:14px;bottom:16px;font:800 18px/1.2 "Baloo 2",system-ui,sans-serif}
+#hint{right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));font:800 18px/1.2 "Baloo 2",system-ui,sans-serif}
 </style>
 <script src="peerjs.min.js"></script>
-<script src="room.js?v=13"></script>
+<script src="room.js?v=14"></script>
 </head>
 <body>
 <svg id="stage" aria-hidden="true">
@@ -111,6 +123,27 @@ button:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}
       <path d="M-19 14-12 46Q-5 42-5 16ZM19 14 12 46Q5 42 5 16Z" fill="#fffaf0"/>
       <ellipse cx="-15" cy="10" rx="20" ry="14" fill="#eaa67f"/><ellipse cx="15" cy="10" rx="20" ry="14" fill="#eaa67f"/><ellipse cy="-3" rx="10" ry="7" fill="#3c170e"/>
       <path d="M-28 9h.1M-19 15h.1M-17 6h.1M28 9h.1M19 15h.1M17 6h.1" stroke="#8a4630" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g id="padSnow">
+      <circle r="60" fill="#3f6f8a"/><circle r="52" fill="#fff"/><path d="M52 0A52 52 0 0 1-20 48 58 58 0 0 0 40-33 52 52 0 0 1 52 0Z" fill="#d3e6ee"/>
+      <path d="M-46-25A52 52 0 0 1 46-25Z" fill="#0b2545"/><path d="M-49-29H49L51-17H-51Z" fill="#e5243b"/>
+      <circle cx="-18" cy="-3" r="7.5" fill="#0b1a33"/><circle cx="18" cy="-3" r="7.5" fill="#0b1a33"/><path d="M-6 5 36 17-4 24Q-11 14-6 5Z" fill="#ff9d1c"/><path d="M-4 24Q-11 14-8 8 0 18 36 17Z" fill="#ec8a"/>
+      <path d="M-26 25h.1M-15 33h.1M0 36h.1M15 33h.1" stroke="#0b1a33" stroke-width="7" stroke-linecap="round"/>
+    </g>
+    <g id="padDeer">
+      <circle r="60" fill="#5b3018"/><circle r="52" fill="#b97846"/><path d="M52 0A52 52 0 0 1-20 48 58 58 0 0 0 40-33 52 52 0 0 1 52 0Z" fill="#a9693d"/>
+      <path d="M-12-26Q-15-40-29-41M-17-36-13-46M12-26Q15-40 29-41M17-36 13-46" fill="none" stroke="#5b3018" stroke-width="6" stroke-linecap="round"/><ellipse cx="-37" cy="-17" rx="13" ry="8" fill="#8f5530" transform="rotate(28 -37 -17)"/><ellipse cx="37" cy="-17" rx="13" ry="8" fill="#8f5530" transform="rotate(-28 37 -17)"/>
+      <ellipse cy="22" rx="31" ry="22" fill="#e8c39b"/><circle cx="-17" cy="-9" r="7" fill="#2a100a"/><circle cx="17" cy="-9" r="7" fill="#2a100a"/><circle cx="-14" cy="-12" r="2.5" fill="#fff"/><circle cx="20" cy="-12" r="2.5" fill="#fff"/>
+      <circle cy="13" r="13" fill="#e5243b"/><circle cx="-4" cy="8" r="4" fill="#fff" opacity=".8"/><path d="M-11 33Q0 40 11 33" fill="none" stroke="#5b3018" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g id="padSanta">
+      <circle r="60" fill="#a51226"/><circle r="52" fill="#ffd3b0"/><path d="M-52 2A52 52 0 0 0 52 2Q42 12 31 6 16-2 0 6-16-2-31 6-42 12-52 2Z" fill="#fff"/><path d="M52 2A52 52 0 0 1-14 50 60 60 0 0 0 43 8Q48 8 52 2Z" fill="#dce9ef"/>
+      <path d="M-48-20A52 52 0 0 1 48-20Z" fill="#e5243b"/><path d="M22-47A52 52 0 0 1 48-20H30Q30-36 22-47Z" fill="#c01a30"/><rect x="-54" y="-27" width="108" height="16" rx="8" fill="#fff"/>
+      <circle cx="-17" cy="-3" r="6.5" fill="#0b1a33"/><circle cx="17" cy="-3" r="6.5" fill="#0b1a33"/><circle cx="-14.5" cy="-5.5" r="2.2" fill="#fff"/><circle cx="19.5" cy="-5.5" r="2.2" fill="#fff"/><path d="M0 16C-8 5-27 7-34 21-20 28-6 26 0 18 6 26 20 28 34 21 27 7 8 5 0 16Z" fill="#c9dce5"/><circle cy="8" r="9.5" fill="#f19a7a"/>
+    </g>
+    <g id="padElf">
+      <circle r="60" fill="#0d5846"/><circle r="52" fill="#ffd3b0"/><path d="M52 0A52 52 0 0 1-20 48 58 58 0 0 0 40-33 52 52 0 0 1 52 0Z" fill="#f3b98f"/><path d="M-47-22A52 52 0 0 1 47-22Z" fill="#1f9a6e"/><path d="M-50-28Q0-40 50-28L52-14Q0-26-52-14Z" fill="#e5243b"/><circle cy="-40" r="8" fill="#ffc21a"/>
+      <path d="M-43 29A52 52 0 0 0 43 29L30 36 15 28 0 38-15 28-30 36Z" fill="#1f9a6e"/><circle cx="-18" cy="-1" r="7.5" fill="#0b1a33"/><circle cx="18" cy="-1" r="7.5" fill="#0b1a33"/><circle cx="-15" cy="-4" r="2.6" fill="#fff"/><circle cx="21" cy="-4" r="2.6" fill="#fff"/><circle cx="-31" cy="13" r="7" fill="#ff9d8c" opacity=".7"/><circle cx="31" cy="13" r="7" fill="#ff9d8c" opacity=".7"/><path d="M-13 14Q0 27 13 14" fill="none" stroke="#a5432d" stroke-width="5" stroke-linecap="round"/>
     </g>
     <g id="puck"><circle r="60" fill="#0b2545"/><circle r="60" cy="-7" fill="#e5243b"/><circle r="40" cy="-7" fill="none" stroke="#ff7a86" stroke-width="7"/></g>
     <g id="phone"><rect x="-150" y="-41" width="150" height="82" rx="15" fill="#0b2545"/><rect x="-144" y="-35" width="140" height="70" rx="9" fill="#c9f4f5"/>
@@ -172,7 +205,7 @@ button:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}
   <g id="golf"></g>
   <text id="big" text-anchor="middle" dominant-baseline="central" fill="#fff" stroke="#0b2545" stroke-width="14" stroke-linejoin="round" paint-order="stroke" class="num"></text>
 </svg>
-<h1 id="title">Gry na dwa telefony</h1>
+<h1 id="title">Zimowe Gry</h1>
 <nav id="menu">
   <button class="card" id="card-curling"><svg viewBox="-80 -56 160 112" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
     <rect x="-300" y="-300" width="600" height="600" fill="#d9f6f8"/><path d="M-58-40l20-15M44 50l22-16M58-34l14-10M-72 40l16-12" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle r="50" fill="#1f7fae"/><circle r="36" fill="#fff"/><circle r="22" fill="#e5243b"/><circle r="8" fill="#fff"/>
@@ -227,7 +260,7 @@ button:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}
 <section id="sheet">
   <h2 id="head">Wybierz grę</h2>
   <p id="info" aria-live="polite">Wyślij link drugiej osobie. Konto nie jest potrzebne.</p>
-  <div id="room" hidden><p id="nickRow">Twój nick <b id="myName"></b></p><button id="rename">Zmień</button><p>Pokój <b id="code"></b><small id="count"></small></p><button id="fresh">Nowy link</button></div>
+  <div id="room" hidden><p id="nickRow"><svg viewBox="-60 -60 120 120" aria-hidden="true"><use id="myFace"/></svg><span>Ty: <b id="myName"></b><small id="myHero"></small></span></p><button id="rename" aria-label="Zmień nick i postać">Zmień</button><p>Pokój <b id="code"></b><small id="count"></small></p><button id="fresh">Nowy link</button></div>
   <button id="join" hidden></button>
   <button id="go" hidden>Gram</button>
   <claude-share hidden><button id="invite">Wyślij link</button></claude-share>
@@ -238,21 +271,22 @@ button:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}
   <div>
     <label for="name">Twój nick</label>
     <input id="name" type="text" maxlength="12" autocomplete="nickname" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="np. Pingwin">
-    <p>Zobaczy go druga osoba. Zapamiętam go w tej przeglądarce.</p>
+    <fieldset id="cast"><legend>Twoja postać</legend></fieldset>
+    <p>Druga osoba zobaczy Twój nick i postać. Zapamiętam je w tej przeglądarce.</p>
     <button id="nickNo" type="button">Anuluj</button><button id="nickOk">Zapisz</button>
   </div>
 </form>
 
-<script src="gra.js?v=13"></script>
-<script src="lina.js?v=13"></script>
-<script src="cymbergaj.js?v=13"></script>
-<script src="wieza.js?v=13"></script>
-<script src="sniezki.js?v=13"></script>
-<script src="kregle.js?v=13"></script>
-<script src="hop.js?v=13"></script>
-<script src="chlup.js?v=13"></script>
-<script src="curling.js?v=13"></script>
-<script src="golf.js?v=13"></script>
+<script src="gra.js?v=14"></script>
+<script src="lina.js?v=14"></script>
+<script src="cymbergaj.js?v=14"></script>
+<script src="wieza.js?v=14"></script>
+<script src="sniezki.js?v=14"></script>
+<script src="kregle.js?v=14"></script>
+<script src="hop.js?v=14"></script>
+<script src="chlup.js?v=14"></script>
+<script src="curling.js?v=14"></script>
+<script src="golf.js?v=14"></script>
 <script>G.start();</script>
 </body>
 </html>

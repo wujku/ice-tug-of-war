@@ -195,7 +195,7 @@ function scene() {
   $('kregle').innerHTML = `<defs><clipPath id="krClip"><circle r="100"/></clipPath></defs><rect width="${W}" height="${H}" fill="var(--ice)"/><g id="krCam"><g id="krLane"></g>
 <g id="krShade" fill="#0b2545" opacity=".18">${SPOT.map(() => '<ellipse/>').join('')}</g><g id="krPins">${SPOT.map(() => `<g>${PIN}</g>`).join('')}</g>
 <path id="krTail"/><ellipse id="krUnder" fill="#0b2545" opacity=".2"/><g id="krBall"><circle r="100"/><g clip-path="url(#krClip)"><path d="M100 0A100 100 0 0 1-60 80 118 118 0 0 0 62-78 100 100 0 0 1 100 0Z"/><g id="krDots" fill="#fff">${'<ellipse/>'.repeat(6)}</g></g><circle r="100" fill="none" stroke="#0b2545" stroke-width="9"/><ellipse cx="-36" cy="-44" rx="22" ry="14" fill="#fff" opacity=".75" transform="rotate(-35 -36 -44)"/></g></g>
-<g id="krL"><ellipse cy="59" rx="46" ry="9" fill="var(--shade)" opacity=".5"/><use href="#penguin"/></g><g id="krR"><ellipse cy="59" rx="46" ry="9" fill="var(--shade)" opacity=".5"/><use href="#walrus"/></g><g id="krBoard" class="tale"></g><g id="krPower" class="tale" transform="translate(${W / 2} ${H - 52})"><rect x="-112" y="-30" width="224" height="62" rx="18" fill="var(--sheet)" stroke="var(--shade)"/><text y="-7" font-size="19"></text>
+<g id="krL"><ellipse cy="59" rx="46" ry="9" fill="var(--shade)" opacity=".5"/><use/></g><g id="krR"><ellipse cy="59" rx="46" ry="9" fill="var(--shade)" opacity=".5"/><use/></g><g id="krBoard" class="tale"></g><g id="krPower" class="tale" transform="translate(${W / 2} ${H - 52})"><rect x="-112" y="-30" width="224" height="62" rx="18" fill="var(--sheet)" stroke="var(--shade)"/><text y="-7" font-size="19"></text>
 ${POWER.map((p, i) => { const a = (p[0] || K.V0) - K.V0, b = (POWER[i + 1]?.[0] || K.V1) - K.V0, k = 192 / (K.V1 - K.V0); return `<rect x="${-96 + a * k + 1}" y="7" width="${(b - a) * k - 2}" height="12" rx="3" fill="${p[2]}"/>`; }).join('')}<path id="krNeedle" d="M0 5-7-3H7ZM0 21-7 27H7Z" fill="var(--ink)"/></g>`;
 }
 /* Tor, rynny i ściana z lampkami za kręglami. */
@@ -256,9 +256,10 @@ function render(now, t) {
   const hot = show && !idle && !b.gutter && b.vz > POWER[2][0] && b.z > .1, tail = $('krTail'); tail.style.display = hot ? '' : 'none';
   if (hot) { const len = Math.min(b.z, (b.vz - 3.6) * .42), back = b.x - b.vx / b.vz * len; tail.setAttribute('d', poly(v, [[b.x - BR * .9, b.z], [back, b.z - len], [b.x + BR * .9, b.z]])); tail.setAttribute('fill', b.vz > POWER[3][0] ? '#ff9d1c' : '#fff'); tail.setAttribute('opacity', .75); }
 
-  // widzowie po bokach: pingwin i mors, podskakują przy strike i spare oraz po wygranej
-  const [, cy, ck] = v.at(0, D + .2), mePenguin = home || G.penguin;
-  for (const [id, sx, owner] of [['krL', -1, mePenguin ? 0 : 1], ['krR', 1, mePenguin ? 1 : 0]]) {
+  // gracze po bokach kręgli: podskakują przy strike i spare oraz po wygranej
+  const [, cy, ck] = v.at(0, D + .2), left = home || G.penguin;
+  for (const [id, sx, owner] of [['krL', -1, left ? 0 : 1], ['krR', 1, left ? 1 : 0]]) {
+    G.wear($(id).lastElementChild, G.skin[owner ? 'opp' : 'me'].body);
     const k = ck / 100 * .29 * 1.02, glad = ended ? (owner === 0) === G.won : now - cheer[owner] < 1600, hop = calm || !glad && !(home && s.over) ? 0 : Math.abs(Math.sin(now / 150 + sx)) * 16;
     const x = W / 2 + sx * Math.min(W / 2 - 46 * k - 3, ck * 1.04); at($(id), x, cy - 50 * k - hop * k * 2 + 12, k * 1.05);
   }
@@ -270,15 +271,15 @@ function render(now, t) {
 /* Tabela wyników: u góry ja, niżej rywal. W dogrywce kolumny przesuwają się o tyle, ile doszło kolejek. */
 function board(home, now) {
   $('krBoard').style.display = home ? 'none' : ''; if (home) return;
-  const a = mineCard(), b = hisCard(), w = G.phase === 'end' ? 0 : cur ? cur.who + 1 : turn(), name = G.foe(), key = [a.score, b.score, seen, w, name, G.W].join('|');
+  const a = mineCard(), b = hisCard(), w = G.phase === 'end' ? 0 : cur ? cur.who + 1 : turn(), name = G.foe(), key = [a.score, b.score, seen, w, name, G.W, G.skin.me.id, G.skin.opp.id].join('|');
   if (key === boardKey) return; boardKey = key;
-  const x = 10, y = 12, wide = Math.min(G.W - 102, 400), rh = 35, nw = 88, tw = 44, cw = (wide - nw - tw) / FRAMES, from = Math.max(0, Math.max(a.frames.length, b.frames.length) - FRAMES);
+  const x = 10, y = 12, wide = Math.min(G.W - 102, 400), rh = 35, nw = 98, tw = 44, cw = (wide - nw - tw) / FRAMES, from = Math.max(0, Math.max(a.frames.length, b.frames.length) - FRAMES);
   const row = (c, i) => { const ry = y + i * (rh + 3), my = ry + rh / 2;
-    return `<rect x="${x}" y="${ry}" width="${wide}" height="${rh}" rx="11" fill="var(--sheet)" stroke="${w === i + 1 ? '#ffc21a' : 'var(--shade)'}" stroke-width="${w === i + 1 ? 4 : 1}"/><circle cx="${x + 13}" cy="${my}" r="5" fill="${BALL[i]}" stroke="#0b2545" stroke-width="1.2"/><text class="krN" x="${x + 22}" y="${my + 5}" style="text-anchor:start"></text>`
+    return `<rect x="${x}" y="${ry}" width="${wide}" height="${rh}" rx="11" fill="var(--sheet)" stroke="${w === i + 1 ? '#ffc21a' : 'var(--shade)'}" stroke-width="${w === i + 1 ? 4 : 1}"/>${G.badge(i, x + 17, my, BALL[i])}<text class="krN" x="${x + 32}" y="${my + 5}" style="text-anchor:start"></text>`
       + Array.from({ length: FRAMES }, (_, k) => { const f = c.frames[k + from], cx = x + nw + cw * k; return `<path d="M${cx} ${ry + 6}v${rh - 12}" stroke="var(--soft)" stroke-opacity=".35" stroke-width="1.5"/>` + (f ? `<text x="${cx + cw / 2}" y="${my + 5.5}" font-size="${f.pins.length > 2 ? 13 : 16}">${marks(f)}</text>` : ''); }).join('')
       + `<text x="${x + wide - tw / 2}" y="${my + 8}" font-size="23">${c.score}</text>`; };
   $('krBoard').innerHTML = row(a, 0) + row(b, 1);
-  ['Ty', name].forEach((s, i) => { const n = $('krBoard').querySelectorAll('.krN')[i]; n.textContent = s; n.setAttribute('font-size', Math.min(15, 106 / s.length)); });
+  ['Ty', name].forEach((s, i) => { const n = $('krBoard').querySelectorAll('.krN')[i]; n.textContent = s; n.setAttribute('font-size', Math.min(15, 104 / s.length)); });
 }
 G.games.kregle.test = { K, FRAMES, ALL, outcome, launch, tick, standing, shape, wild, power, POWER, card, marks, whose, aim, level, bits, turn, bowl, get mine() { return mine; }, get his() { return his; }, get seen() { return seen; }, get cur() { return cur; }, get x() { return ballX; } };
 }

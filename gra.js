@@ -5,14 +5,19 @@
    samego, a porażkę ogłasza ten, kto przegrał, więc obaj nigdy nie wygrają naraz. */
 {
 const $ = id => document.getElementById(id);
+/* Postacie do wyboru: body to cała figurka (ok. -60..60), face to okrągła buzia o promieniu 60. */
+const HEROES = [['penguin', 'Pingwin', '#penguin', '#padPenguin'], ['snow', 'Bałwan', '#chSnow', '#padSnow'], ['deer', 'Renifer', '#chDeer', '#padDeer'],
+  ['walrus', 'Mors', '#walrus', '#padWalrus'], ['santa', 'Mikołaj', '#chSanta', '#padSanta'], ['elf', 'Elf', '#chElf', '#padElf']].map(([id, name, body, face]) => ({ id, name, body, face }));
+const heroOf = id => HEROES.find(h => h.id === id);
 const G = window.G = {
+  heroes: HEROES, skin: { me: HEROES[0], opp: HEROES[3] },   // skin: kim gram ja, a kim rywal
   games: {}, game: null, $, calm: matchMedia('(prefers-reduced-motion:reduce)').matches,
   phase: 'menu',                            // menu | home | wait | count | play | end
   mode: 'net',                              // net | bot
   t0: 0, endAt: 0, won: false, settled: true, penguin: true, W: 0, H: 0, sheetH: 0,
   score: { me: 0, opp: 0 },
   seed: 1,                                  // los tego meczu, taki sam na obu telefonach
-  me: { name: '', on: false, g: null, vs: null, r: 0, n: 0, lost: 0, won: 0, p: null, s: null },
+  me: { name: '', c: '', on: false, g: null, vs: null, r: 0, n: 0, lost: 0, won: 0, p: null, s: null },
   bot: { r: 0, n: 0 },
 };
 const me = G.me;
@@ -27,7 +32,7 @@ const num = (v, a, b) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : 0;
 const tidy = v => typeof v !== 'string' ? '' : [...v.slice(0, 200).replace(/\p{C}/gu, '').replace(/(\p{M}{2})\p{M}+/gu, '$1').replace(/\s+/g, ' ').trim()].slice(0, 12).join('').trim();
 const read = p => {
   const q = p.presence || {}, d = q.p;
-  return { peer: p.peer, name: tidy(q.name), on: q.on === true, g: typeof q.g === 'string' ? q.g : 'lina', vs: typeof q.vs === 'string' ? q.vs : null,
+  return { peer: p.peer, name: tidy(q.name), c: heroOf(q.c)?.id || '', on: q.on === true, g: typeof q.g === 'string' ? q.g : 'lina', vs: typeof q.vs === 'string' ? q.vs : null,
     r: int(q.r), n: int(q.n), lost: int(q.lost), won: int(q.won),
     p: d && typeof d === 'object' ? { k: int(d.k), x: num(d.x, 0, 1), vx: num(d.vx, -9, 9), vy: num(d.vy, -9, 9) } : null,
     s: Array.isArray(q.s) && q.s.length <= 160 ? q.s.map(v => num(v, -9, 9999)) : null };
@@ -42,10 +47,10 @@ G.rival = () => {
   return p ? read(p) : null;
 };
 
-let foeName = '';                           // ostatni znany nick rywala, także gdy połączenie na chwilę zniknie
+let foeName = '', foeHero = '';             // ostatni znany nick i postać rywala, także gdy połączenie na chwilę zniknie
 const foe = () => {
   const o = others(), p = o.find(p => p.peer === (me.vs || last)) || o[0];
-  if (p) foeName = p.name;
+  if (p) { foeName = p.name; foeHero = p.c; }
   return foeName;
 };
 G.foe = () => G.mode === 'bot' ? 'Komputer' : foe() || 'Rywal';
@@ -126,22 +131,30 @@ let sureNew = -1e9, freshAt = -1e9;            // nowy link rozłącza rywala, w
 $('fresh').onclick = () => {
   const now = performance.now();
   if (others().length && now - sureNew > 2500) sureNew = now;
-  else { sureNew = -1e9; freshAt = now; last = null; foeName = ''; room.renew(); }
+  else { sureNew = -1e9; freshAt = now; last = null; foeName = foeHero = ''; room.renew(); }
   draw();
 };
 let sure = -1e9;                           // wyjście w trakcie meczu wymaga dwóch stuknięć
 $('exit').onclick = () => { if (performance.now() - sure < 2500) { sure = -1e9; menu(); } else { sure = performance.now(); draw(); } };
 
-/* nick zapisany w tej przeglądarce */
-const KEY = 'gry-na-dwa-telefony.nick';
-try { me.name = tidy(localStorage.getItem(KEY)); } catch { /* bez pamięci nick działa do zamknięcia strony */ }
+/* nick i postać zapisane w tej przeglądarce */
+const KEY = 'gry-na-dwa-telefony.nick', KEY2 = 'gry-na-dwa-telefony.postac';
+try { me.name = tidy(localStorage.getItem(KEY)); me.c = heroOf(localStorage.getItem(KEY2))?.id || ''; } catch { /* bez pamięci wybór działa do zamknięcia strony */ }
+$('cast').insertAdjacentHTML('beforeend', HEROES.map(h => `<label><input type="radio" name="hero" value="${h.id}"><svg viewBox="-68 -76 136 140" aria-hidden="true"><use href="${h.body}"/></svg>${h.name}<i hidden></i></label>`).join(''));
+const casting = () => {                      // podpis przy postaci, którą gra już druga osoba
+  const o = others()[0];
+  for (const r of document.querySelectorAll('#cast input')) { const i = r.parentNode.lastElementChild, on = !!o && G.skin.opp.id === r.value, s = o?.name || 'Rywal'; i.hidden = !on; if (on && i.textContent !== s) i.textContent = s; }
+};
 const closeNick = () => { $('name').blur(); $('nick').hidden = true; scrollTo(0, 0); draw(); };
-$('rename').onclick = () => { $('nick').hidden = false; $('name').value = me.name; $('name').focus(); $('name').select(); };
+$('rename').onclick = () => {                // fokus na postaci, a nie na nicku, żeby klawiatura nic nie zasłoniła
+  skins(); casting(); $('nick').hidden = false; $('nick').scrollTop = 0; $('name').value = me.name;
+  const r = document.querySelector(`#cast input[value="${G.skin.me.id}"]`); r.checked = true; r.focus({ preventScroll: true });
+};
 $('nickNo').onclick = closeNick;
 $('nick').onclick = e => { if (e.target === $('nick')) closeNick(); };
 $('nick').onsubmit = e => {
-  e.preventDefault(); me.name = tidy($('name').value);
-  try { me.name ? localStorage.setItem(KEY, me.name) : localStorage.removeItem(KEY); } catch { /* jak wyżej */ }
+  e.preventDefault(); me.name = tidy($('name').value); me.c = heroOf(new FormData($('nick')).get('hero'))?.id || me.c; skins();
+  try { me.name ? localStorage.setItem(KEY, me.name) : localStorage.removeItem(KEY); if (me.c) localStorage.setItem(KEY2, me.c); } catch { /* jak wyżej */ }
   G.push(); closeNick();
 };
 
@@ -165,7 +178,7 @@ function draw() {
   const relink = last && !o.length && net !== 'brak' && now - seen < 15000;   // rywal był przed chwilą, room.js łączy ponownie
   document.body.classList.toggle('menu', phase === 'menu');
   show('sheet', !inGame); show('title', !inGame && phase !== 'end'); show('menu', phase === 'menu'); show('back', phase === 'home');
-  put('title', phase === 'menu' ? 'Gry na dwa telefony' : game.name);
+  put('title', phase === 'menu' ? 'Zimowe Gry' : game.name);
   const hud = inGame && game.hud, hint = playing && game.hint?.() || '';
   show('sOpp', hud); show('sMe', hud); show('hint', !!hint); put('hint', hint);
   show('exit', playing && !!game.exit); put('exit', now - sure < 2500 ? 'Na pewno?' : 'Wyjdź');
@@ -179,7 +192,7 @@ function draw() {
     i.hidden = !p; if (p) { const s = (p.name || 'Rywal') + ' czeka'; if (i.textContent !== s) i.textContent = s; }
   }
   show('room', !!room?.code && net !== 'brak' && (phase === 'menu' || phase === 'wait')); for (const id of ['fresh', 'rename', 'nickRow']) show(id, phase === 'menu'); show('head', phase !== 'menu');
-  put('myName', me.name || 'brak'); put('rename', me.name ? 'Zmień' : 'Dodaj');
+  put('myName', me.name || 'bez nicku'); put('myHero', 'Postać: ' + G.skin.me.name); G.wear($('myFace'), G.skin.me.face); if (!$('nick').hidden) casting();
   if (room?.code) { put('code', room.code); put('count', room.full ? 'pełny, grają tu już dwa telefony' : net === 'łączę' ? 'łączę…' : o.length ? nick ? `2 z 2: Ty i ${nick}` : '2 z 2 telefonów' : '1 z 2 telefonów'); }
   put('fresh', now - sureNew < 2500 ? 'Rozłączyć?' : 'Nowy link');
   const shape = phase + ':' + [...document.querySelectorAll('#sheet button')].map(b => b.offsetParent ? 1 : 0).join('');
@@ -216,6 +229,9 @@ G.big = (word, x, y, digits, size) => {
   const b = $('big'); if (b.textContent !== word) b.textContent = word;
   b.setAttribute('x', x); b.setAttribute('y', y); b.setAttribute('font-size', digits ? 130 : size || Math.min(76, G.W * 1.5 / Math.max(1, word.length)));
 };
+G.wear = (el, href) => { if (el.getAttribute('href') !== href) el.setAttribute('href', href); };
+/* Buzia gracza w kółku koloru, którym gra; do tabel wyników. */
+G.badge = (q, x, y, color) => `<g transform="translate(${x} ${y})"><circle r="11.5" fill="${color}" stroke="#0b2545" stroke-width="1"/><use href="${G.skin[q ? 'opp' : 'me'].face}" transform="scale(.155)"/></g>`;
 /* Naciąganie jak w procy: palec można położyć gdziekolwiek, liczy się przesunięcie od tego miejsca (dx, dy).
    tap zwraca prawdę, gdy palec został puszczony. */
 G.sling = () => {
@@ -231,12 +247,12 @@ G.sling = () => {
 };
 /* Tabela u góry ekranu, wiersz na gracza: { name, color, cells, total, on }. Rysuje się tylko po zmianie. */
 G.table = (box, rows) => {
-  const key = JSON.stringify([rows, G.W]); if (box.dataset.k === key) return; box.dataset.k = key;
-  const x = 10, wide = Math.min(G.W - 102, 400), rh = 35, nw = 88, tw = 44, cw = (wide - nw - tw) / rows[0].cells.length;
+  const key = JSON.stringify([rows, G.W, G.skin.me.id, G.skin.opp.id]); if (box.dataset.k === key) return; box.dataset.k = key;
+  const x = 10, wide = Math.min(G.W - 102, 400), rh = 35, nw = 98, tw = 44, cw = (wide - nw - tw) / rows[0].cells.length;
   box.innerHTML = rows.map((r, i) => { const y = 12 + i * (rh + 3), my = y + rh / 2;
-    return `<rect x="${x}" y="${y}" width="${wide}" height="${rh}" rx="11" fill="var(--sheet)" stroke="${r.on ? '#ffc21a' : 'var(--shade)'}" stroke-width="${r.on ? 4 : 1}"/><circle cx="${x + 13}" cy="${my}" r="5" fill="${r.color}" stroke="#0b2545" stroke-width="1.2"/><text class="who" x="${x + 22}" y="${my + 5}" style="text-anchor:start"></text>`
+    return `<rect x="${x}" y="${y}" width="${wide}" height="${rh}" rx="11" fill="var(--sheet)" stroke="${r.on ? '#ffc21a' : 'var(--shade)'}" stroke-width="${r.on ? 4 : 1}"/>${G.badge(i, x + 17, my, r.color)}<text class="who" x="${x + 32}" y="${my + 5}" style="text-anchor:start"></text>`
       + r.cells.map((c, k) => `<path d="M${x + nw + cw * k} ${y + 6}v${rh - 12}" stroke="var(--soft)" stroke-opacity=".35" stroke-width="1.5"/><text x="${x + nw + cw * (k + .5)}" y="${my + 5.5}" font-size="16">${c}</text>`).join('') + `<text x="${x + wide - tw / 2}" y="${my + 8}" font-size="23">${r.total}</text>`; }).join('');
-  box.querySelectorAll('.who').forEach((t, i) => { t.textContent = rows[i].name; t.setAttribute('font-size', Math.min(15, 106 / rows[i].name.length)); });
+  box.querySelectorAll('.who').forEach((t, i) => { t.textContent = rows[i].name; t.setAttribute('font-size', Math.min(15, 104 / rows[i].name.length)); });
 };
 G.countdown = now => String(Math.min(3, Math.max(1, Math.ceil((G.t0 - now) / 1000))));
 
@@ -249,8 +265,11 @@ function land() {
   for (const id in G.games) G.games[id].resize?.();
 }
 
-function skins() {                          // mniejszy identyfikator = pingwin, tak samo na obu telefonach
-  const id = self(); G.penguin = G.mode === 'bot' || !me.vs || !id || id < me.vs;
+function skins() {                          // G.penguin: mój identyfikator jest mniejszy; rozstrzyga remisy tak samo na obu telefonach
+  const id = self(), pal = me.vs || others()[0]?.peer, first = !id || !pal || id < pal; G.penguin = G.mode === 'bot' || !me.vs || !id || id < me.vs; foe();
+  // kto nie wybrał postaci, jest pingwinem albo morsem, zawsze innym niż rywal; oba telefony liczą to samo
+  const wear = (a, b, first) => heroOf(a || (b ? b === 'penguin' ? 'walrus' : 'penguin' : first ? 'penguin' : 'walrus'));
+  G.skin.me = wear(me.c, foeHero, first); G.skin.opp = G.mode === 'bot' ? wear('', G.skin.me.id) : wear(foeHero, me.c, !first);
 }
 function frame(now) {
   step(now); settle(now);

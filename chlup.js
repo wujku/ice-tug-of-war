@@ -8,7 +8,7 @@ const { $, at, me } = G;
 /* SLABS ile kier (najwyżej 9), THIN ile kruchych w pierwszej rundzie, MORE ile dochodzi co rundę, TEAM ilu bohaterów, PASS ile razy w meczu można oddać skok.
    Czasy w sekundach: DRAW losowanie, HOP skok, WAIT trzeszczenie (najkrócej, ile dokłada los), SAFE i FALL co było dalej, SWAP oddanie. */
 const K = { SLABS: 9, THIN: 1, MORE: 1, TEAM: 3, PASS: 1, DRAW: 2, HOP: .5, WAIT: [1.1, 1.2], SAFE: 1, FALL: 2.4, SWAP: 1.1 };
-const GIVE = 9, HEROES = [['penguin', 'chSnow', 'chDeer'], ['walrus', 'chSanta', 'chElf']], INK = ['#e5243b', '#ffc21a'];
+const GIVE = 9, INK = ['#e5243b', '#ffc21a'];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = p => p * p * (3 - 2 * p);
 
 /* ---------- Zasady ---------- */
@@ -124,6 +124,11 @@ ${[1, 0].map(w => [0, 1, 2].map(h => hero(w, h)).join('')).join('')}<g id="chSpl
 <g class="mine"><rect x="12" y="${H - 104}" width="40" height="28" rx="14" fill="var(--sheet)" stroke="var(--shade)"/><text x="32" y="${H - 84}" font-size="17">Ty</text></g>
 <g class="btn" transform="translate(${P.btn[0]} ${P.btn[1]})"><rect y="4" width="${P.btn[2]}" height="${P.btn[3]}" rx="15" fill="#d99400"/><rect width="${P.btn[2]}" height="${P.btn[3]}" rx="15" fill="#ffc21a"/><path transform="translate(20 20.5)" d="${SWAP}" fill="none" stroke="#0b2545" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><text x="80" y="27" font-size="17" style="fill:#0b2545">Oddaj skok</text></g></g>`;
 }
+/* Drużyny: w środku wybrana postać, a po bokach te, których nikt nie wybrał. Dobiera zawsze ten sam gracz pierwszy, więc oba telefony widzą to samo. */
+function teams() {
+  const lead = [G.skin.me, G.skin.opp], rest = G.heroes.filter(h => !lead.includes(h)), k = G.penguin ? 0 : 2;
+  return lead.map((h, w) => { const i = w ? 2 - k : k; return [rest[i].body, h.body, rest[i + 1].body]; });
+}
 const arc = (a, b, p, h) => [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p - Math.sin(p * Math.PI) * h];
 
 /* Zdarzenie skoku w czasie e: gdzie jest bohater, jak mocno pękła kra i co było dalej. */
@@ -176,14 +181,14 @@ function render(now) {
   const sign = $('chSign'), left = `Kruche: ${thin.length} z ${s.used.filter(u => u < 0).length}`; sign.style.display = ended ? 'none' : ''; if (sign.lastElementChild.textContent !== left) sign.lastElementChild.textContent = left;
 
   // bohaterowie: suchy stoi na brzegu, mokry pływa w przeręblu w kole ratunkowym
-  const team = home || G.penguin ? 0 : 1;
+  const squad = teams();
   for (const w of [0, 1]) for (const h of [0, 1, 2]) {
     const g = $('chH' + w + h), act = jump && c.who === w && c.hero === h, wet = s.down[w].includes(h) || act && jump.wet, next = !home && !ended && !c && s.turn === w && s.hero === h && m.shown === m.s.log.length, glad = ended && !wet && (w === 0) === G.won;
     let [x, y] = act ? jump.pos : slot(w, h), k = P.k, up = calm ? 0 : next ? Math.abs(Math.sin(now / 190)) * 9 : glad ? Math.abs(Math.sin(now / 150 + h)) * 17 : 0;
     const float = wet && !calm ? Math.sin(now / 420 + h * 2 + w) * 2.5 : 0, sink = act && jump.sink || 0, rise = act && jump.rise !== undefined ? jump.rise : 1; if (act && jump.wet && jump.rise !== undefined) y += 8;
     g.style.display = act && !jump.seen ? 'none' : ''; g.setAttribute('opacity', sink ? 1 - sink ** 2 : Math.min(1, rise * 2));
     g.setAttribute('transform', `translate(${x} ${y - 58 * k - up + (wet ? 14 * k : 0) + float + sink * 34 * P.k * 1.6}) scale(${k * (1 - sink * .45) * (.5 + rise * .5)})`);
-    const parts = g.children, u = g.querySelector('use'), id = '#' + HEROES[w ? 1 - team : team][h]; if (u.getAttribute('href') !== id) u.setAttribute('href', id);
+    const parts = g.children, u = g.querySelector('use'); G.wear(u, squad[w][h]);
     parts[0].style.display = wet || sink ? 'none' : ''; parts[1].style.display = wet && !(act && jump.pos !== null && jump.splash < 2.1) ? '' : 'none'; for (const r of g.querySelectorAll('.r')) r.style.display = wet ? '' : 'none';
     wet ? parts[3].setAttribute('clip-path', 'url(#chDip)') : parts[3].removeAttribute('clip-path');
   }

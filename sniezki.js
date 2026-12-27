@@ -143,7 +143,7 @@ ${drift('snD0')}${drift('snD1')}<g fill="var(--shade)">${idx.map(i => `<ellipse 
 <g id="snMap"><rect x="${l - 5}" y="${my - 5}" width="${mw + 10}" height="${mh + 10}" rx="13" fill="var(--water)"/><rect x="${l}" y="${my}" width="${mw}" height="${mh}" rx="8" fill="#8fdde2"/>
 <g fill="#fff" stroke="#0b2545" stroke-opacity=".3" stroke-width=".01"><path id="snM0" d="${mound}"/><path id="snM1" d="${mound}"/></g><use id="snFoe"/>${idx.map(i => `<circle id="snB${i}" r="${BALL * mw * 1.35}" stroke="#0b2545" stroke-width="1.5"/>`).join('')}</g></g>
 <g id="snBalls">${idx.map(i => ball('snK' + i, BALL * U)).join('')}</g><g id="snPuffs" fill="#fff" stroke="#0b2545" stroke-opacity=".18">${[...Array(8)].map(() => `<g>${burst.map(() => '<circle/>').join('')}</g>`).join('')}</g>
-<g id="snDemo">${drift('snE0')}${drift('snE1')}<use id="snP" href="#penguin"/><use id="snW" href="#walrus"/>${[0, 1, 2].map(i => ball('snQ' + i, 11)).join('')}</g>`;
+<g id="snDemo">${drift('snE0')}${drift('snE1')}<use id="snP"/><use id="snW"/>${[0, 1, 2].map(i => ball('snQ' + i, 11)).join('')}</g>`;
   $('snTy').textContent = 'Ty';
 }
 const vis = (id, on) => { $(id).style.display = on ? '' : 'none'; };
@@ -153,6 +153,7 @@ function render(now, t) {
   vis('snDemo', home); vis('snField', !home); vis('snHud', !home && !done); vis('snBalls', !home); vis('snPuffs', !home);
   if (home) {                                 // obrazek nad panelem: dwie postacie za zaspami i śnieżki w łuku
     const low = H - G.sheetH - 26, k = clamp((low - 90) / 190, .45, 1.25), w = Math.min(W * .32, 150 * k), c = W / 2;
+    G.wear($('snP'), G.skin.me.body); G.wear($('snW'), G.skin.opp.body);
     for (const [id, s, r] of [['snP', -1, 0], ['snW', 1, 1.6]]) at($(id), c + s * w, low - 56 * k - (calm ? 0 : Math.max(0, Math.sin(now / 260 + r)) * 9), k * .95);
     at($('snE0'), c - w + 46 * k, low - 4, 300 * k); at($('snE1'), c + w - 46 * k, low - 4, 300 * k);
     [0, 1, 2].forEach(i => { const q = calm ? .3 + i * .2 : (now / 1500 + i * .37) % 1, p = i === 1 ? 1 - q : q; at($('snQ' + i), c + (p * 2 - 1) * w * .86, low - 62 * k - Math.sin(p * Math.PI) * (74 + i * 14) * k, k, q * 300); });
@@ -163,7 +164,7 @@ function render(now, t) {
   $('snField').setAttribute('transform', `translate(0 ${slide})`);
   a.hp.forEach((h, i) => { const g = $('snD' + i); at(g, X + DX[i] * U, DY * U, U); g.lastElementChild.setAttribute('transform', `scale(${h ? .8 + .2 * h / K.HP : .6} ${h ? .4 + .6 * h / K.HP : .16})`); });
   const jump = calm ? 0 : ended && G.won ? Math.abs(Math.sin(now / 170)) * 20 : Math.max(0, 1 - Math.abs((now - hop) / 90 - 1)) * 9, px = X + a.x * U, py = PY * U, ks = .19 * U / 100, shake = !calm && now - hurt < 380 ? Math.sin(now / 22) * 6 : 0;
-  $('snMe').setAttribute('href', G.penguin ? '#penguin' : '#walrus'); at($('snMe'), px + shake, py - jump, ks, shake);
+  G.wear($('snMe'), G.skin.me.body); at($('snMe'), px + shake, py - jump, ks, shake);
   $('snMe').setAttribute('opacity', phase === 'play' && t < a.safe && a.n < K.HITS && Math.sin(now / 45) > 0 ? .45 : 1);
   at($('snShade'), px + 3, py + 58 * ks); vis('snHeap', a.n >= K.HITS); at($('snHeap'), px, py + 34 * ks, U * .8, 0, .85, 1.1);
   vis('snAmmo', !ended); [0, 1, 2].forEach(i => { const full = i < a.ammo, next = i === a.ammo; at($('snA' + i), px + (i - 1) * .055 * U, py + .185 * U, full ? 1 : next ? clamp(a.load / K.LOAD, .15, .9) : .15); $('snA' + i).setAttribute('opacity', full ? 1 : .55); });
@@ -177,7 +178,7 @@ function render(now, t) {
   });
   const foe = other(G.rival());
   foe.hp.forEach((h, i) => at($('snM' + i), mx(1 - DX[i]), mv(-DY), mw, 0, h ? 1 : .7, h ? .4 + .6 * h / K.HP : .16));
-  $('snFoe').setAttribute('href', G.penguin ? '#padWalrus' : '#padPenguin'); at($('snFoe'), mx(1 - foe.x), mv(-PY), .095 * mw / 60 * 1.1); $('snFoe').setAttribute('opacity', foe.safe && Math.sin(now / 45) > 0 ? .4 : 1);
+  G.wear($('snFoe'), G.skin.opp.face); at($('snFoe'), mx(1 - foe.x), mv(-PY), .095 * mw / 60 * 1.1); $('snFoe').setAttribute('opacity', foe.safe && Math.sin(now / 45) > 0 ? .4 : 1);
 
   [...$('snPuffs').children].forEach((g, i) => {
     const p = puffs[i], e = p ? (now - p.at) / 420 : 1; g.style.display = e < 1 && !done ? '' : 'none'; if (e >= 1) return;

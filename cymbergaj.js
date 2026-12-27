@@ -144,7 +144,7 @@ ${num('gMe', .19, 'id="nMe"')}${num('gOpp', .81, 'id="gName"')}
     const { phase, W, H } = G, { RP, RM } = K, txt = (id, s) => { if ($(id).textContent !== String(s)) $(id).textContent = s; };
     if (phase === 'home' || phase === 'wait') {                       // dwa telefony i krążek, który między nimi lata
       const free = H - 74 - G.sheetH, k = Math.max(.01, Math.min((W - 24) / 306, (free - 24) / 84, 1.7)), s = G.calm ? .15 : Math.sin(now / 900), sway = G.calm ? 0 : 14;
-      at($('duo'), W / 2, 74 + free / 2, k); const [, , a, b, p] = $('duo').children;
+      at($('duo'), W / 2, 74 + free / 2, k); const [, , a, b, p] = $('duo').children; G.wear(a, G.skin.me.face); G.wear(b, G.skin.opp.face);
       at(a, -112 + 10 * Math.max(0, -s), sway * Math.sin(now / 900 + 2.2), .27, 90); at(b, 112 - 10 * Math.max(0, s), sway * Math.sin(now / 900 + .6), .27, -90);
       at(p, 84 * s, 16 * Math.sin(now / 900 + 1), .15);
       return G.big('', 0, 0);
@@ -153,7 +153,7 @@ ${num('gMe', .19, 'id="nMe"')}${num('gOpp', .81, 'id="gName"')}
     if (!c.own && g) { const dt = 1 / 60; g.x = clamp(g.x + g.vx * dt, RP, 1 - RP); g.y += g.vy * dt; x = g.x; y = g.y; seen = true; if (y < -RP * 1.4) ghost = null; }
     $('pk').style.display = $('ps').style.display = seen ? '' : 'none';
     at($('pk'), X + x * U, y * U, RP * U / 60); $('ps').setAttribute('transform', `translate(${X + x * U + 3} ${y * U + 6})`);
-    $('pad').setAttribute('href', G.penguin ? '#padPenguin' : '#padWalrus');
+    G.wear($('pad'), G.skin.me.face);
     at($('pad'), X + c.mx * U, c.my * U, RM * U / 60); $('ms').setAttribute('transform', `translate(${X + c.mx * U + 3} ${c.my * U + 7})`);
 
     // mapka: połowa rywala widziana z mojej strony, czyli obrócona, z jego bramką u góry
@@ -162,7 +162,7 @@ ${num('gMe', .19, 'id="nMe"')}${num('gOpp', .81, 'id="gName"')}
     const to = s ? [px(s[0]), py(s[1], s[5]), s[2], px(s[3]), py(s[4], s[5])] : [px(.5), my + mh * .18, 0, 0, 0];
     const q = G.mode === 'bot' ? 1 : .45;                             // stan rywala przychodzi ok. 30 razy na sekundę, więc go wygładzam
     if (!map) map = to; else { const fresh = to[2] && !map[2]; map = to.map((v, i) => i === 2 || (fresh && i > 2) ? v : map[i] + (v - map[i]) * q); }
-    $('mPad').setAttribute('href', G.penguin ? '#padWalrus' : '#padPenguin'); at($('mPad'), map[0], map[1], RM * mw / 60);
+    G.wear($('mPad'), G.skin.opp.face); at($('mPad'), map[0], map[1], RM * mw / 60);
     $('mPuck').style.display = map[2] ? '' : 'none'; at($('mPuck'), map[3], map[4], RP * mw / 52);
     $('map').setAttribute('opacity', phase === 'play' && c.own ? .55 : 1);
 

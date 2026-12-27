@@ -74,7 +74,7 @@ function plan(s, who, spin, err, tries = 46) {
 const level = () => .062 - .005 * Math.min(6, G.score.me);
 
 /* ---------- Przebieg ---------- */
-let S = table(0), mine = [], his = [], cur = null, tally = null, idea = null, word = '', wordAt = -9e9, prev = 0, rub = 0, rubs = 0, foeAim = null, thrown = 0, demo = null, cam = 0, sweepX = 0;
+let S = table(0), mine = [], his = [], cur = null, tally = null, idea = null, word = '', wordAt = -9e9, prev = 0, rub = 0, rubs = 0, foeAim = null, thrown = 0, demo = null, cam = 0, sweepX = 0, crew = [];
 const sling = G.sling(), flash = (w, now) => { word = String(w); wordAt = now; };
 const turn = () => cur || tally ? -1 : turnOf(S);
 const pull = () => { const q = Math.min(200, G.H * .3), l = Math.hypot(sling.dx, sling.dy); return { p: clamp(l / q, 0, 1), dir: sling.dy < -4 ? clamp(sling.dx / -sling.dy, -.7, .7) : 0, ok: l > 16 && sling.dy < -8 }; };
@@ -131,7 +131,7 @@ G.games.curling = {
   result() { wrap(); return `Punkty ${S.score[0]} : ${S.score[1]}. Mecze: `; },
   show(on) { $('curling').style.display = on ? '' : 'none'; if (!on) demo = null; },
   resize() { scene(); },
-  begin(starts) { S = table(starts ? 0 : 1); mine = []; his = []; cur = tally = idea = foeAim = null; word = ''; wordAt = -9e9; prev = rub = rubs = thrown = 0; cam = 0; sling.clear(); tell(); },
+  begin(starts) { S = table(starts ? 0 : 1); mine = []; his = []; cur = tally = idea = foeAim = null; word = ''; wordAt = -9e9; prev = rub = rubs = thrown = 0; cam = 0; crew = []; sling.clear(); tell(); },
   tap(kind, e) {
     if (kind === 'move' && cur && cur.who === 0 && !cur.end) { const l = cur.at; if (l && l.id === e.pointerId) rub += Math.hypot(e.clientX - l.x, e.clientY - l.y); cur.at = { id: e.pointerId, x: e.clientX, y: e.clientY }; return; }
     if (sling.tap(kind, e, G.phase === 'play' && turn() === 0)) { const a = pull(); if (a.ok && a.p > .08) { const r = shape(a.dir, speed(a.p)); mine.push(r); thrown++; play(0, r, performance.now()); } tell(); }
@@ -168,8 +168,8 @@ ${ring.map(([r, c]) => `<circle cx="${V.cx}" cy="${Y(D)}" r="${r * w}" fill="${c
 <path d="M${V.cx} ${Y(BACK)}V${Y(0)}M${L} ${Y(D)}H${X(.5)}" stroke="#0b2545" stroke-width="1.6" opacity=".35"/><path d="M${L} ${Y(HOG)}H${X(.5)}" stroke="#1f7fae" stroke-width="5"/><path d="M${L} ${Y(BACK)}H${X(.5)}" stroke="#1f7fae" stroke-width="2.5"/>
 <ellipse cx="${V.cx}" cy="${Y(0)}" rx="${w * .16}" ry="${w * .15}" fill="none" stroke="#1f7fae" stroke-width="3" stroke-dasharray="7 7"/>
 <g fill="var(--shade)" opacity=".5" transform="translate(0 5)"><path d="${bank(-1)}"/><path d="${bank(1)}"/></g><g fill="var(--snow)"><path d="${bank(-1)}"/><path d="${bank(1)}"/></g>
-${pine(sx, Y(1.32), .62)}${pine(W - sx, Y(1.56), .7)}${pine(sx * .8, Y(.62), .75)}${pine(W - sx * .9, Y(.86), .6)}
-<g id="cuWait"></g><path id="cuAim" fill="none" stroke-width="7" stroke-linecap="round"/><path id="cuTip"/>
+${pine(sx, Y(1.32), .62)}${pine(W - sx, Y(1.56), .7)}${pine(sx * .8, Y(.84), .75)}${pine(W - sx * .9, Y(.86), .6)}
+<g id="cuWait"></g><g id="cuCrew">${'<g><ellipse cy="58" rx="42" ry="9" fill="#0b2545" opacity=".16"/><use/></g>'.repeat(2)}</g><path id="cuAim" fill="none" stroke-width="7" stroke-linecap="round"/><path id="cuTip"/>
 <g id="cuSeals"></g><g id="cuBroom"><path d="M0 0 26-58" stroke="#7d4a1e" stroke-width="6" stroke-linecap="round"/><path d="M-20 10-8-12 14-3 6 19Z" fill="#ffc21a" stroke="#0b2545" stroke-width="2.5" stroke-linejoin="round"/><path d="M-13 9-5-6M-5 13 3-3M2 15 9-2" stroke="#d99400" stroke-width="2.5"/></g><g id="cuPlus" class="tale"></g></g>
 <path id="cuTop" d="M0 0H${W}V72Q${W * .92} 88 ${W * .8} 74T${W * .6} 76T${W * .4} 74T${W * .2} 77T0 74Z" fill="var(--ice)" stroke="var(--snow)" stroke-width="6"/><g id="cuBoard" class="tale"></g>`;
 }
@@ -217,6 +217,14 @@ function render(now) {
   if (lvl > 0 && lead) { sweepX = calm ? 0 : Math.sin(now / 45) * (8 + lvl * 1.4); br.setAttribute('transform', `translate(${X(lead.x) + sweepX} ${Y(lead.z + R + .07)}) scale(${V.S / 330})`); }
   // foki czekające obok toru: moje po lewej, rywala po prawej
   if (!home) { const left = [0, 1].map(q => Math.max(0, TEAM - Math.floor((s.n + (q === s.first ? 1 : 0)) / 2) - (w === q || run && c.who === q ? 1 : 0))), key = left.join() + V.S, box = $('cuWait'); if (box.dataset.k !== key) { box.dataset.k = key; const k = V.S * R / 62; box.innerHTML = left.map((n, q) => Array.from({ length: Math.min(n, TEAM) }, (_, i) => `<use href="#cuSeal" style="color:${INK[q]}" transform="translate(${q ? W - Math.max(20, X(-.5) / 2) : Math.max(20, X(-.5) / 2)} ${V.y0 - 10 - i * 98 * k}) scale(${k * .92})"/>`).join('')).join(''); } $('cuWait').style.display = over ? 'none' : ''; } else $('cuWait').style.display = 'none';
+  // wybrane postacie: kto rzuca, podchodzi do foki, a kto czeka, stoi przy swojej kolejce fok
+  $('cuCrew').style.display = home || over && G.settled ? 'none' : '';
+  if (!home) [...$('cuCrew').children].forEach((g, q) => {
+    const bank = Math.max(22, X(-.5) / 2), to = !t && (c ? c.who : w) === q ? [V.cx + (q ? .31 : -.31) * V.S, V.y0 - 4] : [q ? W - bank : bank, V.y0 - 24 - 294 * V.S * R / 62], p = crew[q] ||= to.slice(), far = Math.hypot(to[0] - p[0], to[1] - p[1]);
+    p[0] += (to[0] - p[0]) * (calm ? 1 : .1); p[1] += (to[1] - p[1]) * (calm ? 1 : .1);
+    const up = calm ? 0 : over ? (q === 0) === G.won ? Math.abs(Math.sin(now / 150)) * 14 : 0 : Math.abs(Math.sin(now / 80)) * Math.min(7, far * .15), k = Math.min(V.S * .0021, .5); G.wear(g.lastElementChild, G.skin[q ? 'opp' : 'me'].body);
+    g.setAttribute('transform', `translate(${p[0]} ${p[1]}) scale(${k})`); g.lastElementChild.setAttribute('transform', `translate(0 ${-up / k})`);
+  });
   const plus = $('cuPlus'), show = t && !home; plus.style.display = show ? '' : 'none';
   if (show && plus.dataset.k !== String(t.at)) { plus.dataset.k = t.at; plus.innerHTML = t.best.map((q, i) => `<circle cx="${X(q.x)}" cy="${Y(q.z)}" r="${V.S * .065}" fill="#fff" stroke="#0b2545" stroke-width="2"/><text x="${X(q.x)}" y="${Y(q.z) + V.S * .03}" font-size="${V.S * .085}" style="fill:#0b2545">+1</text>`).join(''); }
 

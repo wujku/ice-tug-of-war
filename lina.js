@@ -56,8 +56,8 @@ G.games.lina = {
     const ym = cy + dm * S + (ended && !won ? bob : 0), yo = cy - dq * S + (ended && won ? bob : 0);
     $('hole').setAttribute('transform', `translate(${cx} ${cy}) scale(${Math.min(rad * S * 1.55, W * .4)} ${rad * S})`);
 
-    $('me').lastElementChild.setAttribute('href', G.penguin ? '#penguin' : '#walrus');
-    $('opp').lastElementChild.setAttribute('href', G.penguin ? '#walrus' : '#penguin');
+    G.wear($('me').lastElementChild, G.skin.me.body);
+    G.wear($('opp').lastElementChild, G.skin.opp.body);
     const jump = ended && !calm ? Math.abs(Math.sin(now / 170)) * 14 : 0, wob = calm ? 0 : 1;
     const a = kick * wob, b = oppKick * wob;
     at($('me'), cx, ym - (ended && won ? jump : 0) + a * 6, k, a * (me.n % 2 ? 7 : -7), 1 + a * .06, 1 - a * .08);

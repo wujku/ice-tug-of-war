@@ -4,8 +4,14 @@
 {
 const rnd = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
 const keep = (k, v) => { try { return sessionStorage[k] ||= v; } catch { return v; } };
+/* Gra uruchomiona z ikony na ekranie głównym nie ma paska adresu. Ikona zwykle pamięta adres razem z kodem,
+   a gdyby go zgubiła, wracam do ostatniego pokoju, żeby nie zakładać za każdym razem nowego. */
+const app = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches, ROOM = 'gry-na-dwa-telefony.pokoj', isCode = c => /^[a-z0-9]{8,20}$/.test(c || '');
+const recall = () => { try { return app ? localStorage.getItem(ROOM) : ''; } catch { return ''; } };
+const save = () => { try { if (app) localStorage.setItem(ROOM, code); } catch { /* bez pamięci zostaje kod z adresu */ } };
 let code = location.hash.slice(1);
-if (!/^[a-z0-9]{8,20}$/.test(code)) { code = rnd(8); history.replaceState(null, '', '#' + code); }
+if (!isCode(code)) { code = recall(); if (!isCode(code)) code = rnd(8); history.replaceState(null, '', '#' + code); }
+save();
 addEventListener('hashchange', () => location.reload());
 
 const me = rnd(12), guest = keep('lina-gosc', rnd(12)), token = keep('lina-token', rnd(12));
@@ -71,7 +77,7 @@ const room = {
   get full() { return full; },
   get code() { return code; },
   renew() {                                          // nowy pokój, czyli nowy adres; stary rywal zostaje w starym
-    code = rnd(8); history.replaceState(null, '', '#' + code); met = full = false; start();
+    code = rnd(8); history.replaceState(null, '', '#' + code); save(); met = full = false; start();
   },
   peers: () => other ? [view(me, mine, true), other] : [view(me, mine, true)],
   presence: async p => { mine = { ...mine, ...p }; for (const k in mine) if (mine[k] === null) delete mine[k]; send(); },

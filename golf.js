@@ -195,10 +195,12 @@ ${f.gifts.map((g, i) => `<g class="gift"><rect x="${-GIFT * u + 3}" y="${-GIFT *
 ${f.mills.map(m => `<g class="mill" data-x="${m[0] * u}" data-y="${m[1] * u}">${candy(-m[2], 0, m[2], 0, .017, u)}<circle r="${u * .03}" fill="#ffc21a" stroke="#0b2545" stroke-width="2.5"/></g>`).join('')}
 <g id="goFlag" transform="translate(${f.cup[0] * u} ${f.cup[1] * u}) scale(${u / 366})"><ellipse cx="14" cy="4" rx="16" ry="4" fill="#0b2545" opacity=".15"/><path d="M0 2V-56" stroke="#7d4a1e" stroke-width="4.5" stroke-linecap="round"/><path d="M2-56 34-46 2-34Z" fill="#e5243b"/></g>`;
 }
+// piłka to buzia gracza w obręczy jego koloru
+const coin = (q, u) => `<circle r="${BR * u + 1}" fill="${INK[q]}" stroke="#0b2545" stroke-width="1.5"/><g class="spin"><use transform="scale(${(BR * u - 1.5) / 60})"/></g>`;
 function frame(f, u) {                       // nowy dołek albo inny rozmiar ekranu
   if (view && view.f === f && view.u === u) return; view = { f, u };
-  $('golf').innerHTML = `<defs><clipPath id="goClip"><rect width="${u}" height="${TALL * u}" rx="15"/></clipPath></defs><g id="goAll"><g id="goField">${paint(f, u)}</g><g id="goFoe" opacity=".62"><ellipse cx="2" cy="4" rx="${BR * u}" ry="${BR * u}" fill="#0b2545" opacity=".25"/><circle r="${BR * u}" fill="${INK[1]}" stroke="#0b2545" stroke-width="2"/><path d="${star(BR * u * .6)}" stroke="#0b2545" stroke-width="1.6"/><text class="ice" y="${-BR * u - 6}" font-size="13" stroke="#0b2545" stroke-width="4" paint-order="stroke" stroke-linejoin="round"></text></g>
-<path id="goLine" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 12"/><path id="goHis" fill="none" stroke="#d99400" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 11" opacity=".6"/><g id="goMe"><ellipse cx="2" cy="4" rx="${BR * u}" ry="${BR * u}" fill="#0b2545" opacity=".3"/><circle r="${BR * u}" fill="${INK[0]}" stroke="#0b2545" stroke-width="2"/><g class="spin"><path d="${star(BR * u * .6)}" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g></g><circle id="goRing" fill="none" stroke="#ffc21a" stroke-width="4"/></g><g id="goBoard" class="tale"></g>`;
+  $('golf').innerHTML = `<defs><clipPath id="goClip"><rect width="${u}" height="${TALL * u}" rx="15"/></clipPath></defs><g id="goAll"><g id="goField">${paint(f, u)}</g><g id="goFoe" opacity=".62"><ellipse cx="2" cy="4" rx="${BR * u}" ry="${BR * u}" fill="#0b2545" opacity=".25"/>${coin(1, u)}<text class="ice" y="${-BR * u - 6}" font-size="13" stroke="#0b2545" stroke-width="4" paint-order="stroke" stroke-linejoin="round"></text></g>
+<path id="goLine" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 12"/><path id="goHis" fill="none" stroke="#d99400" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 11" opacity=".6"/><g id="goMe"><ellipse cx="2" cy="4" rx="${BR * u}" ry="${BR * u}" fill="#0b2545" opacity=".3"/>${coin(0, u)}</g><circle id="goRing" fill="none" stroke="#ffc21a" stroke-width="4"/></g><g id="goBoard" class="tale"></g>`;
 }
 function render(now, t) {
   const { phase, W, H, calm } = G, home = phase === 'home' || phase === 'wait', over = phase === 'end', T = over ? (G.endAt - G.t0) / 1000 : phase === 'count' ? 0 : t;
@@ -219,7 +221,8 @@ function render(now, t) {
 
   // moja piłka; po trafieniu znika w dołku
   const m = $('goMe'), k = b.done ? b.holed ? Math.max(0, 1 - (now - (b.end ||= now)) / 260) : 1 : 1; m.style.display = k > 0 ? '' : 'none';
-  m.setAttribute('transform', `translate(${(b.done && b.holed ? f.cup[0] : b.x) * u} ${(b.done && b.holed ? f.cup[1] : b.y) * u}) scale(${k})`); if (b.roll && !calm) b.rot = (b.rot || 0) + Math.hypot(b.vx, b.vy) * 9; m.querySelector('.spin').setAttribute('transform', `rotate(${b.rot || 0})`);
+  m.setAttribute('transform', `translate(${(b.done && b.holed ? f.cup[0] : b.x) * u} ${(b.done && b.holed ? f.cup[1] : b.y) * u}) scale(${k})`); b.rot ||= 0; if (b.roll && !calm) b.rot += Math.hypot(b.vx, b.vy) * 9; else b.rot += (Math.round(b.rot / 360) * 360 - b.rot) * .2;   // po zatrzymaniu buzia się prostuje
+  G.wear(m.querySelector('use'), G.skin.me.face); G.wear($('goFoe').querySelector('use'), G.skin.opp.face); m.querySelector('.spin').setAttribute('transform', `rotate(${b.rot || 0})`);
   const turn = !home && (phase === 'count' || ready()), ring = $('goRing'), p = turn && sling.on ? pull() : null; ring.style.display = turn && !p?.ok ? '' : 'none';
   if (turn) { ring.setAttribute('cx', b.x * u); ring.setAttribute('cy', b.y * u); ring.setAttribute('r', BR * u + 7 + (calm ? 0 : Math.sin(now / 260) * 2.5)); }
   const line = $('goLine'); line.style.display = p?.ok ? '' : 'none';

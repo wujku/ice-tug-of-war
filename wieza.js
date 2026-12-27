@@ -123,7 +123,7 @@ function scene() {
 <path id="wire" stroke="#0b2545" stroke-width="4" fill="none"/><g id="lights">${Array.from({ length: n + 1 }, (_, i) => `<circle cx="${i * 34}" r="6" fill="${bulbs[i % 4]}" stroke="#0b2545" stroke-opacity=".25" stroke-width="2"/>`).join('')}</g>
 <path id="cord" stroke="#0b2545" stroke-width="3"/><g id="load"></g><use id="driver"/>
 <g id="mine" class="tale"><text id="tMe" font-size="58"></text><text y="24" font-size="19">Ty</text><g id="hMe" transform="translate(0 44)"></g></g>
-<g id="theirs" class="tale"><rect id="pane" rx="14" fill="var(--sheet)" opacity=".82"/><g id="mini"></g><text id="tOpp" font-size="36"></text><text id="nOpp"></text><g id="hOpp"></g></g>`;
+<g id="theirs" class="tale"><use id="wiFoe" transform="translate(39 -23) scale(.44)"/><rect id="pane" rx="14" fill="var(--sheet)" opacity=".82"/><g id="mini"></g><text id="tOpp" font-size="36"></text><text id="nOpp"></text><g id="hOpp"></g></g>`;
   build(); mapKey = '';
 }
 let shownBoxes = null;
@@ -158,11 +158,11 @@ function render(now, t) {
   if (top) star.setAttribute('transform', `translate(${X + (top.x + sway(s, list.length, tm)) * k} ${floor + cam - 9 - (y + .075) * k}) scale(${k})`);
   debris.forEach((d, i) => { const e = (now - d.at) / 1000, g = $('debris').children[i]; g.style.display = e < 1.6 ? '' : 'none'; g.setAttribute('transform', `translate(${X + (d.x + d.vx * e) * k} ${floor + cam - 9 - (d.y + d.vy * e - 1.9 * e * e) * k}) scale(${k}) rotate(${calm ? 0 : d.spin * e} 0 ${-d.b.h / 2})`); });
 
-  // pingwin na lince i prezent, który wisi albo spada
+  // moja postać na lince i prezent, który wisi albo spada
   const lineY = show ? 78 : 74, cx = X + (show ? .5 + K.SWING * Math.sin(now / 700) * (calm ? 0 : 1) : a.x) * k, away = !show && (a.out || ended || phase === 'count');
   $('wire').setAttribute('d', `M0 ${lineY - 8}Q${cx} ${lineY + 10} ${W} ${lineY - 8}`);
   [...$('lights').children].forEach((c, i) => { const x = i * 34 / W, q = cx / W; c.setAttribute('cy', lineY - 8 + 36 * x * (1 - x) * (1 - Math.abs(x - q) * .3)); });
-  const ds = Math.max(.34, U / 900); $('driver').style.display = tight ? 'none' : ''; at($('driver'), cx, lineY + 26 * ds + 22, ds); $('driver').setAttribute('href', G.penguin ? '#penguin' : '#walrus');
+  const ds = Math.max(.34, U / 900); $('driver').style.display = tight ? 'none' : ''; at($('driver'), cx, lineY + 26 * ds + 22, ds); G.wear($('driver'), G.skin.me.body); G.wear($('wiFoe'), G.skin.opp.body);
   const load = show ? { ...demo[0], w: .22, h: .1, c: 4 } : a.cur || a.drop, hy = lineY + 86 * ds + 34, L = $('load');
   const held = load && !tight && !(ended || (away && phase !== 'count'));
   L.style.display = held ? '' : 'none';

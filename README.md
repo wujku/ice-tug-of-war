@@ -1,4 +1,4 @@
-# ice-tug-of-war
+# Zimowe Gry
 
 Gry dla dwóch osób na dwóch telefonach. Bez konta i bez instalacji.
 
@@ -10,15 +10,17 @@ Gry dla dwóch osób na dwóch telefonach. Bez konta i bez instalacji.
 - **Hop po lodzie:** oboje skaczecie jednocześnie przez ten sam świat: między saniami i ratrakami, po krach i po pękającym lodzie. Z tyłu goni zamieć. Każdy ma 3 serca, wygrywa ten, kto dojdzie dalej.
 - **Kręgle:** rzuty na zmianę na wspólnym torze, 5 kolejek ze zwykłą punktacją za strike i spare. Im szybsze machnięcie, tym mocniejszy rzut: lekki łatwo podkręcić, a najmocniejszy trochę znosi na boki. Każdy rzut widać na obu telefonach. Przy remisie jest dogrywka.
 - **Bitwa na śnieżki:** machnięcie palcem w górę rzuca śnieżkę na ekran rywala, przesuwanie na boki to uniki. Można się kryć za zaspami, które kruszą się od trafień. Wygrywa 5 trafień.
-- **Wieża z prezentów:** pingwin na lince wozi prezenty, stuknięcie upuszcza je na wieżę. Krzywa wieża runie i zabiera jedno z 3 serc, a idealny rzut wysyła rywalowi wiatr. Wygrywa ten, komu na końcu stoi więcej prezentów.
+- **Wieża z prezentów:** Twoja postać na lince wozi prezenty, stuknięcie upuszcza je na wieżę. Krzywa wieża runie i zabiera jedno z 3 serc, a idealny rzut wysyła rywalowi wiatr. Wygrywa ten, komu na końcu stoi więcej prezentów.
 - **Cymbergaj:** telefony leżą górnymi krawędziami do siebie i tworzą jedno lodowisko. Krążek przelatuje z ekranu na ekran, gra toczy się do 5 goli. W długiej wymianie krążek przyspiesza, a mapka pokazuje połowę rywala.
 - **Przeciąganie liny:** kto szybciej stuka, ten wciąga rywala do przerębla.
 
-1. Otwórz stronę i stuknij **Wyślij link**. Kod pokoju widać w menu, a **Nowy link** zakłada nowy pokój. Tam też wpisujesz nick, który zobaczy druga osoba; pamięta go przeglądarka.
+1. Otwórz stronę i stuknij **Wyślij link**. Kod pokoju widać w menu, a **Nowy link** zakłada nowy pokój. Tam też (**Zmień**) wpisujesz nick i wybierasz postać: pingwina, bałwana, renifera, morsa, Mikołaja albo elfa. Druga osoba widzi jedno i drugie w każdej grze, a przeglądarka je pamięta.
 2. Druga osoba otwiera link w przeglądarce.
 3. Oboje wybieracie tę samą grę i stukacie **Gram**.
 
 W każdej grze można też ćwiczyć z komputerem.
+
+Na iPhonie grę można mieć jako aplikację: w Safari **Udostępnij**, potem **Do ekranu początkowego**. Ikona pamięta pokój, z którego ją dodano, więc najpierw oboje otwórzcie ten sam link.
 
 ## Jak to działa
 
@@ -28,6 +30,7 @@ To statyczna strona, nie ma kroku budowania.
 - `gra.js`: część wspólna, czyli menu, parowanie, rundy, rewanż i teksty.
 - `lina.js`, `cymbergaj.js`, `wieza.js`, `sniezki.js`, `kregle.js`, `hop.js`, `chlup.js`, `curling.js`, `golf.js`: zasady i rysowanie poszczególnych gier. Nowa gra to nowy plik, który dopisuje się do `G.games`, oraz karta w menu.
 - `room.js`: łączy dwa telefony po WebRTC. Kod pokoju jest w adresie po znaku `#`.
+- `ikona.svg`, `apple-touch-icon.png`, `favicon.svg`, `favicon.png`: ikona na ekran główny (źródło i gotowy obraz) oraz ikonka karty.
 - `peerjs.min.js`: [PeerJS](https://peerjs.com) 1.5.5, licencja MIT (`LICENSE-peerjs.txt`).
 
 Telefony odnajdują się przez publiczny serwer PeerJS (`0.peerjs.com`), potem łączą się bezpośrednio, a gdy sieć na to nie pozwala, przez publiczne serwery pośredniczące PeerJS.

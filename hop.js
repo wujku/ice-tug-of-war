@@ -215,7 +215,7 @@ function person(id, s, t, skin, name) {
   const lost = s.gone ? clamp((t - s.gone + 1) / .55, 0, 1) : 0, wet = lost && s.how !== 'bęc', up = Math.sin(p * Math.PI) * U * .32, k = U / 100 * .72, b = g.querySelector('.b'), nudge = Math.max(0, 1 - (t - s.bump) / .15) * 4;
   g.setAttribute('transform', `translate(${px(x)} ${(host.i - row) * RH})`);
   b.setAttribute('transform', `translate(0 ${-U * .34 - up + (wet ? lost * U * .3 : -Math.sin(lost * Math.PI) * U * .9) + nudge}) rotate(${s.how === 'bęc' ? lost * 200 : s.side * Math.sin(p * Math.PI) * 14}) scale(${k * (wet ? 1 - lost * .7 : 1)} ${k * (wet ? 1 - lost * .9 : 1 - nudge * .02)})`);
-  b.setAttribute('opacity', lost ? 1 - lost ** 3 : 1); g.querySelector('.s').setAttribute('opacity', lost ? 0 : .22); g.querySelector('use').setAttribute('href', skin);
+  b.setAttribute('opacity', lost ? 1 - lost ** 3 : 1); g.querySelector('.s').setAttribute('opacity', lost ? 0 : .22); G.wear(g.querySelector('use'), skin);
   const n = g.querySelector('text'); if (n.textContent !== name) n.textContent = name; n.setAttribute('y', -U * .95 - up); n.style.display = lost ? 'none' : ''; return g;
 }
 
@@ -245,8 +245,8 @@ function render(now, t) {
     if (r !== ghost.row || Math.abs(x - ghost.x) > .6) Object.assign(ghost, { fx: ghost.x, fr: Math.abs(r - ghost.row) > 1 ? r : ghost.row, x, row: r, at: T }); else ghost.x += (x - ghost.x) * .5;
     shown = ghost;
   }
-  if (shown) { const g = person('hpFoe', shown, T, G.penguin ? '#walrus' : '#penguin', name); g?.setAttribute('opacity', .6); } else $('hpFoe')?.remove();
-  const mine = person('hpMe', s, clock, home || G.penguin ? '#penguin' : '#walrus', ''); if (mine?.nextSibling) mine.parentNode.append(mine);   // ja zawsze nad duszkiem
+  if (shown) { const g = person('hpFoe', shown, T, G.skin.opp.body, name); g?.setAttribute('opacity', .6); } else $('hpFoe')?.remove();
+  const mine = person('hpMe', s, clock, G.skin.me.body, ''); if (mine?.nextSibling) mine.parentNode.append(mine);   // ja zawsze nad duszkiem
   const flag = $('hpFlag'), mark = foe && foe.out; flag.style.display = mark ? '' : 'none';
   if (mark) { const n = flag.querySelector('text'), txt = `${name} ${foe.n}`, wd = txt.length * 8.5 + 18; if (n.textContent !== txt) n.textContent = txt; flag.setAttribute('transform', `translate(0 ${-(foe.n + 1) * RH + RH * .34})`); const b = flag.querySelector('rect'); b.setAttribute('width', wd); b.setAttribute('x', U * COLS - wd - 6); b.setAttribute('y', -12); n.setAttribute('x', U * COLS - wd / 2 - 6); n.setAttribute('y', 5.5); }
 
@@ -262,10 +262,10 @@ function render(now, t) {
 let boardKey = '';
 function board(home, foe, name) {
   const b = $('hpBoard'); b.style.display = home ? 'none' : ''; if (home) return;
-  const k = [a.best, a.hearts, foe.n, foe.hearts, name].join('|'); if (k === boardKey && b.firstChild) return; boardKey = k;
-  const x = 10, wide = 212, rh = 35, heart = (hx, y, on) => `<path transform="translate(${hx} ${y})" d="M0 7C-13-3-7-12 0-6 7-12 13-3 0 7Z" fill="${on ? '#e5243b' : 'var(--soft)'}" opacity="${on ? 1 : .35}"/>`;
-  b.innerHTML = [[a.best, a.hearts, a.best >= foe.n], [foe.n, foe.hearts, foe.n > a.best]].map(([n, h, lead], i) => { const y = 12 + i * (rh + 3), my = y + rh / 2; return `<rect x="${x}" y="${y}" width="${wide}" height="${rh}" rx="11" fill="var(--sheet)" stroke="${lead ? '#ffc21a' : 'var(--shade)'}" stroke-width="${lead ? 4 : 1}"/><text class="hpN" x="${x + 12}" y="${my + 5}" style="text-anchor:start"></text><text x="${x + 118}" y="${my + 8}" font-size="23">${n}</text>${[0, 1, 2].map(q => heart(x + 156 + q * 20, my + 1, q < h)).join('')}`; }).join('');
-  ['Ty', name].forEach((s, i) => { const n = b.querySelectorAll('.hpN')[i]; n.textContent = s; n.setAttribute('font-size', Math.min(16, 140 / s.length)); });
+  const k = [a.best, a.hearts, foe.n, foe.hearts, name, G.skin.me.id, G.skin.opp.id].join('|'); if (k === boardKey && b.firstChild) return; boardKey = k;
+  const x = 10, wide = 230, rh = 35, heart = (hx, y, on) => `<path transform="translate(${hx} ${y})" d="M0 7C-13-3-7-12 0-6 7-12 13-3 0 7Z" fill="${on ? '#e5243b' : 'var(--soft)'}" opacity="${on ? 1 : .35}"/>`;
+  b.innerHTML = [[a.best, a.hearts, a.best >= foe.n], [foe.n, foe.hearts, foe.n > a.best]].map(([n, h, lead], i) => { const y = 12 + i * (rh + 3), my = y + rh / 2; return `<rect x="${x}" y="${y}" width="${wide}" height="${rh}" rx="11" fill="var(--sheet)" stroke="${lead ? '#ffc21a' : 'var(--shade)'}" stroke-width="${lead ? 4 : 1}"/>${G.badge(i, x + 17, my, i ? '#ffc21a' : '#e5243b')}<text class="hpN" x="${x + 33}" y="${my + 5}" style="text-anchor:start"></text><text x="${x + 136}" y="${my + 8}" font-size="23">${n}</text>${[0, 1, 2].map(q => heart(x + 174 + q * 20, my + 1, q < h)).join('')}`; }).join('');
+  ['Ty', name].forEach((s, i) => { const n = b.querySelectorAll('.hpN')[i]; n.textContent = s; n.setAttribute('font-size', Math.min(16, 134 / s.length)); });
 }
 G.games.hop.test = { K, COLS, world, runner, go, advance, brain, level, near, place, a, z, get land() { return land; }, get ghost() { return ghost; } };
 }
