@@ -108,6 +108,11 @@ G.finish = win => {
   me[win ? 'won' : 'lost'] = me.r; G.score[win ? 'me' : 'opp']++;
   G.push(); draw();
 };
+// licznik odwiedzin zapisuje rozpoczęty mecz: samą nazwę gry, a z dwóch telefonów zgłasza go tylko jeden
+function tally() {
+  if (!G.penguin) return;
+  try { window.goatcounter?.count?.({ path: 'mecz-' + me.g, title: 'Mecz: ' + G.game.name, referrer: '', event: true, no_session: true }); } catch { /* bez licznika gra się tak samo */ }
+}
 function abandon(text) { note = text; me.vs = null; me.r++; me.n = 0; me.p = me.s = null; G.phase = 'wait'; G.push(); draw(); }
 
 function step(now) {
@@ -126,7 +131,7 @@ function step(now) {
     if (o.won === me.r) return G.finish(false);
     if (o.vs !== self() || o.r > me.r) { G.phase = 'wait'; return draw(); }
   }
-  if (G.phase === 'count' && now >= G.t0) { G.phase = 'play'; draw(); }
+  if (G.phase === 'count' && now >= G.t0) { G.phase = 'play'; tally(); draw(); }
   if (G.phase === 'play') { const o = G.rival(); G.game.step(now, (now - G.t0) / 1000, o.r === me.r ? o : { ...o, n: 0, p: null, s: null }); }
 }
 

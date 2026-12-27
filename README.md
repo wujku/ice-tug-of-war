@@ -36,7 +36,7 @@ To statyczna strona, nie ma kroku budowania.
 
 Telefony odnajdują się przez publiczny serwer PeerJS (`0.peerjs.com`), potem łączą się bezpośrednio, a gdy sieć na to nie pozwala, przez publiczne serwery pośredniczące PeerJS.
 
-Odwiedziny liczy [GoatCounter](https://www.goatcounter.com) (skrypt na końcu `index.html`), bez plików cookie. Kod pokoju, nick i postać nie są do niego wysyłane, a wejścia przez `localhost` się nie liczą.
+Odwiedziny liczy [GoatCounter](https://www.goatcounter.com) (skrypt na końcu `index.html`), bez plików cookie. Każdy rozpoczęty mecz, także z komputerem, zapisuje jako zdarzenie `mecz-…` z nazwą gry; przy dwóch telefonach zgłasza go tylko jeden. Kod pokoju, nick i postać nie są do niego wysyłane, a wejścia przez `localhost` się nie liczą.
 
 Trudność ustawia się w jednym miejscu: stała `K` na początku `cymbergaj.js` (wielkość pionka, krążka i bramki, prędkości), `wieza.js` (szybkość wahania, kołysanie, liczba serc), `sniezki.js` (zapas i prędkość śnieżek, szybkość postaci, siła zasp), `kregle.js` (prędkość i siła rzutu, celowanie, podkręcenie, fizyka; obok `FRAMES`, liczba kolejek), `hop.js` (prędkości, odstępy, zamieć, pękanie lodu), `chlup.js` (liczba kier, kruche na start i co rundę, czasy), `curling.js` (tarcie, skręcanie, pocieranie; obok `ENDS` i `TEAM`) i `golf.js` (tarcie, zasięg; obok `HOLES`, a w `COURSE` układ dołków).
 
