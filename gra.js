@@ -11,6 +11,7 @@ const G = window.G = {
   mode: 'net',                              // net | bot
   t0: 0, endAt: 0, won: false, settled: true, penguin: true, W: 0, H: 0, sheetH: 0,
   score: { me: 0, opp: 0 },
+  seed: 1,                                  // los tego meczu, taki sam na obu telefonach
   me: { name: '', on: false, g: null, vs: null, r: 0, n: 0, lost: 0, won: 0, p: null, s: null },
   bot: { r: 0, n: 0 },
 };
@@ -60,10 +61,13 @@ function pair() {                           // szukanie rywala, dopóki oboje ni
 }
 
 /* ---------- Przebieg rundy ---------- */
+// los z obu identyfikatorów (nowe po każdym otwarciu strony) i numeru rundy: oba telefony liczą to samo
+const lot = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h = Math.imul(h ^ h >>> 15, 0x2c1b3c6d); return 1 + ((h ^ h >>> 13) >>> 0) % 1e6; };
 function begin() {
   if (lastGame !== me.g || (G.mode === 'net' && me.vs !== last)) G.score = { me: 0, opp: 0 };
   lastGame = me.g; if (G.mode === 'net') last = me.vs;
   G.phase = 'count'; me.n = 0; me.p = me.s = null; G.t0 = performance.now() + 3000; gone = 0; note = '';
+  G.seed = G.mode === 'bot' ? 1 + Math.floor(Math.random() * 1e6) : lot([self(), me.vs].sort().join() + me.r);
   skins(); G.game.begin(G.mode === 'bot' ? me.r % 2 === 1 : (self() < me.vs) === (me.r % 2 === 1));   // kto zaczyna: na zmianę
   G.push(); draw();
 }

@@ -13,9 +13,9 @@ const tower = () => ({ boxes: [], hearts: K.HEARTS, ph: 0, hang: 0, cur: null, n
 const a = tower(), z = tower();              // moja wieża i wieża komputera
 let prev = 0, seen = 0, word = '', wordAt = -9e9, want = false, ends = null, debris = [], cam = 0, low = null, zoom = 0, U = 390, X = 0, mapKey = '';
 
-/* Prezenty są takie same dla obu graczy: zależą tylko od numeru rundy i kolejności. */
+/* Prezenty są takie same dla obu graczy: zależą tylko od losu meczu (G.seed) i kolejności. */
 function gift(i) {
-  let s = (me.r * 73856093 ^ (i + 1) * 19349663) >>> 0;
+  let s = (G.seed * 73856093 ^ (i + 1) * 19349663) >>> 0;
   const r = () => { s = s + 0x6D2B79F5 >>> 0; let v = Math.imul(s ^ s >>> 15, 1 | s); v = v + Math.imul(v ^ v >>> 7, 61 | v) ^ v; return ((v ^ v >>> 14) >>> 0) / 4294967296; };
   return { w: clamp(.3 - .006 * i, .18, .3) * (.86 + .28 * r()), h: .085 + .045 * r(), c: i % 2 * 3 + Math.floor(r() * 3) };
 }

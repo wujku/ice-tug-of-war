@@ -7,9 +7,13 @@
 {
 const { $, at, me } = G;
 const FRAMES = 5;                            // liczba kolejek; przy remisie dogrywka po jednym rzucie
-/* AIM czułość kierunku, HOOK siła podkręcenia, V0-V1 prędkość kuli, M masa kuli względem kręgla, E sprężystość,
+/* AIM czułość kierunku, HOOK siła podkręcenia, V0-V1 prędkość kuli, GAIN jak szybko rośnie z prędkością palca (px/ms),
+   WILD od jakiej prędkości i jak mocno kulę znosi na boki, M masa kuli względem kręgla, E sprężystość,
    LIE jak szeroko zahacza przewrócony kręgiel, TIP jak lekko się przewraca, DRAG tarcie kręgli. */
-const K = { AIM: .3, HOOK: .42, V0: 2.6, V1: 4.4, M: 3.6, E: .62, LIE: .078, TIP: .25, DRAG: 1.9 };
+const K = { AIM: .3, HOOK: .42, V0: 2.1, V1: 6.6, GAIN: 1.1, WILD: [5, .012], M: 3.6, E: .62, LIE: .078, TIP: .2, DRAG: 1.9 };
+// siła rzutu: od jakiej prędkości, nazwa, kolor na wskaźniku
+const POWER = [[0, 'Lekko', '#4fcad3'], [3.2, 'Średnio', '#2f9e6e'], [4.4, 'Mocno', '#ffc21a'], [5.6, 'Petarda!', '#e5243b']];
+const power = v => POWER.findLastIndex(p => v >= p[0]);
 const D = 4, BR = .105, PR = .058, ROW = .2511, END = D + 3 * ROW + .42, STEP = 1 / 240, ALL = 1023;
 const SPOT = [[0, 0], [-.5, 1], [.5, 1], [-1, 2], [0, 2], [1, 2], [-1.5, 3], [-.5, 3], [.5, 3], [1.5, 3]].map(([x, r]) => [x * .29, D + r * ROW]);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), bits = m => { let n = 0; for (; m; m &= m - 1) n++; return n; };
@@ -46,11 +50,12 @@ function tick(s) {
     bump(s, p); bump(s, q);
   }
   if (b.vz < .3 && b.z < END) b.vz = .3;                              // kula zawsze dojeżdża do końca
-  if (!live || s.t > 6) s.over = true;
+  if (!live || s.t > 7) s.over = true;
 }
 const standing = s => s.pins.reduce((m, p) => p.down ? m : m | 1 << p.i, 0);
 const outcome = (r, up) => { const s = launch(r, up); while (!s.over) tick(s); return standing(s); };
 const r3 = v => Math.round(v * 1000) / 1000;
+const wild = v => gauss() * Math.max(0, v - K.WILD[0]) * K.WILD[1];      // losuje tylko rzucający, a rywal dostaje gotowy kierunek
 const shape = (x, dir, v, spin) => ({ x: r3(clamp(x, -.38, .38)), dir: r3(clamp(dir, -.14, .14)), v: r3(clamp(v, K.V0, K.V1)), spin: r3(clamp(spin, -1, 1)) });
 
 /* ---------- Punktacja ---------- */
@@ -97,16 +102,23 @@ function hear(s) {                           // lista rywala tylko rośnie; dopi
 function aim(up, err) {
   let best = -1, out = null;
   for (let i = 0; i < 16; i++) {
-    const x = (Math.random() - .5) * .5, to = (Math.random() - .5) * .9, r = shape(x, (to - x) / D, 3.2 + Math.random(), 0), n = 10 - bits(outcome(r, up)); if (n > best) { best = n; out = r; }
+    const x = (Math.random() - .5) * .5, to = (Math.random() - .5) * .9, r = shape(x, (to - x) / D, 2.6 + Math.random() * 3.4, 0), n = 10 - bits(outcome(r, up)); if (n > best) { best = n; out = r; }
   }
-  return shape(out.x + gauss() * err * .3, out.dir + gauss() * err / D, out.v, gauss() * .12);
+  return shape(out.x + gauss() * err * .3, out.dir + gauss() * err / D + wild(out.v), out.v, gauss() * .12);
 }
 const level = () => .135 - .012 * Math.min(6, G.score.me);
 
+/* Siła rzutu to najszybszy fragment ruchu (co najmniej 28 ms), a nie średnia od dotknięcia ekranu,
+   bo palec często chwilę stoi albo rusza powoli, zanim machnie. */
+function swift(log) {
+  let best = 0;
+  for (let i = 1; i < log.length; i++) for (let j = i + 1; j < log.length; j++) { const dt = log[j].t - log[i].t; if (dt >= 28) { best = Math.max(best, (log[i].y - log[j].y) / dt); break; } }
+  return best;
+}
 const fingers = new Map();
 G.games.kregle = {
   name: 'Kręgle', head: 'Kto zbije więcej?', lose: 'Przegrana', exit: true,
-  rule: `Przesuń kulę na boki i machnij palcem w górę. Zakręć machnięciem, a kula skręci. Rzucacie na zmianę, ${FRAMES} kolejek.`,
+  rule: `Przesuń kulę na boki i machnij palcem w górę: im szybciej, tym mocniej. Zakręć machnięciem, a kula skręci. Lekka skręca najbardziej. ${FRAMES} kolejek.`,
   hint() {
     if (cur) return ''; const w = turn(), who = G.foe() === 'Rywal' ? 'rywal' : G.foe();
     if (w && Math.min(mineCard().full, hisCard().full) >= FRAMES) return 'Dogrywka! ' + (w === 1 ? 'Twój rzut' : 'Rzuca ' + who);
@@ -121,7 +133,7 @@ G.games.kregle = {
   },
   tap(kind, e) {
     if (e.pointerId === undefined) return;
-    const now = performance.now(), ready = (G.phase === 'play' || G.phase === 'count') && !cur && turn() === 1;
+    const now = e.timeStamp || performance.now(), ready = (G.phase === 'play' || G.phase === 'count') && !cur && turn() === 1;
     if (kind === 'down') { if (ready && !fingers.size) fingers.set(e.pointerId, { log: [{ t: now, x: e.clientX, y: e.clientY }] }); return; }
     const p = fingers.get(e.pointerId); if (!p) return;
     if (kind === 'up') fingers.delete(e.pointerId); if (!ready || e.type === 'pointercancel') return;
@@ -132,7 +144,8 @@ G.games.kregle = {
     if (G.phase !== 'play' || up < 45 || kind !== 'up' && up < 170) return;       // rzut po puszczeniu palca albo po długim ruchu
     const m = log.find(q => f.y - q.y >= up / 2) || was, bend = (x - m.x) / Math.max(8, m.y - y) - (m.x - f.x) / Math.max(8, f.y - m.y);
     fingers.delete(e.pointerId);
-    bowl(ballX, dx / up * K.AIM, 2.3 + .85 * speed, Math.sign(bend) * Math.max(0, Math.abs(bend) - .15) * 1.5);
+    const v = clamp(K.V0 + K.GAIN * (Math.max(speed, swift(log)) - .35), K.V0, K.V1);
+    bowl(ballX, dx / up * K.AIM + wild(v), v, Math.sign(bend) * Math.max(0, Math.abs(bend) - .15) * 1.5);
   },
 
   step(now, t, o) {
@@ -181,8 +194,9 @@ function scene() {
   V = view(W / 2, H * .8, Math.max(H * .325, 100 + S * .35), S); V.home = null; boardKey = '';
   $('kregle').innerHTML = `<defs><clipPath id="krClip"><circle r="100"/></clipPath></defs><rect width="${W}" height="${H}" fill="var(--ice)"/><g id="krCam"><g id="krLane"></g>
 <g id="krShade" fill="#0b2545" opacity=".18">${SPOT.map(() => '<ellipse/>').join('')}</g><g id="krPins">${SPOT.map(() => `<g>${PIN}</g>`).join('')}</g>
-<ellipse id="krUnder" fill="#0b2545" opacity=".2"/><g id="krBall"><circle r="100"/><g clip-path="url(#krClip)"><path d="M100 0A100 100 0 0 1-60 80 118 118 0 0 0 62-78 100 100 0 0 1 100 0Z"/><g id="krDots" fill="#fff">${'<ellipse/>'.repeat(6)}</g></g><circle r="100" fill="none" stroke="#0b2545" stroke-width="9"/><ellipse cx="-36" cy="-44" rx="22" ry="14" fill="#fff" opacity=".75" transform="rotate(-35 -36 -44)"/></g></g>
-<g id="krL"><ellipse cy="59" rx="46" ry="9" fill="var(--shade)" opacity=".5"/><use href="#penguin"/></g><g id="krR"><ellipse cy="59" rx="46" ry="9" fill="var(--shade)" opacity=".5"/><use href="#walrus"/></g><g id="krBoard" class="tale"></g>`;
+<path id="krTail"/><ellipse id="krUnder" fill="#0b2545" opacity=".2"/><g id="krBall"><circle r="100"/><g clip-path="url(#krClip)"><path d="M100 0A100 100 0 0 1-60 80 118 118 0 0 0 62-78 100 100 0 0 1 100 0Z"/><g id="krDots" fill="#fff">${'<ellipse/>'.repeat(6)}</g></g><circle r="100" fill="none" stroke="#0b2545" stroke-width="9"/><ellipse cx="-36" cy="-44" rx="22" ry="14" fill="#fff" opacity=".75" transform="rotate(-35 -36 -44)"/></g></g>
+<g id="krL"><ellipse cy="59" rx="46" ry="9" fill="var(--shade)" opacity=".5"/><use href="#penguin"/></g><g id="krR"><ellipse cy="59" rx="46" ry="9" fill="var(--shade)" opacity=".5"/><use href="#walrus"/></g><g id="krBoard" class="tale"></g><g id="krPower" class="tale" transform="translate(${W / 2} ${H - 52})"><rect x="-112" y="-30" width="224" height="62" rx="18" fill="var(--sheet)" stroke="var(--shade)"/><text y="-7" font-size="19"></text>
+${POWER.map((p, i) => { const a = (p[0] || K.V0) - K.V0, b = (POWER[i + 1]?.[0] || K.V1) - K.V0, k = 192 / (K.V1 - K.V0); return `<rect x="${-96 + a * k + 1}" y="7" width="${(b - a) * k - 2}" height="12" rx="3" fill="${p[2]}"/>`; }).join('')}<path id="krNeedle" d="M0 5-7-3H7ZM0 21-7 27H7Z" fill="var(--ink)"/></g>`;
 }
 /* Tor, rynny i ściana z lampkami za kręglami. */
 function lane(V) {
@@ -233,6 +247,15 @@ function render(now, t) {
     const cam = $('krCam'), front = b.z < D - .2 || b.gutter; if (front !== ($('krBall').nextElementSibling === null)) front ? cam.append($('krUnder'), $('krBall')) : cam.insertBefore($('krBall'), $('krPins')) && cam.insertBefore($('krUnder'), $('krBall'));
   }
 
+  // wskaźnik siły rzutu i smuga za szybką kulą, widoczne na obu telefonach
+  const roll = !home && !ended && cur, pw = roll ? power(cur.r.v) : 0; $('krPower').style.display = roll ? '' : 'none';
+  if (roll) {
+    const n = $('krPower').querySelector('text'), txt = `${POWER[pw][1]}  ${Math.round(cur.r.v * 5)} km/h`; if (n.textContent !== txt) n.textContent = txt;
+    const up = calm ? 1 : Math.min(1, s.t / .35); $('krNeedle').setAttribute('transform', `translate(${-96 + 192 * (cur.r.v - K.V0) / (K.V1 - K.V0) * (1 - (1 - up) ** 2)} 0)`);
+  }
+  const hot = show && !idle && !b.gutter && b.vz > POWER[2][0] && b.z > .1, tail = $('krTail'); tail.style.display = hot ? '' : 'none';
+  if (hot) { const len = Math.min(b.z, (b.vz - 3.6) * .42), back = b.x - b.vx / b.vz * len; tail.setAttribute('d', poly(v, [[b.x - BR * .9, b.z], [back, b.z - len], [b.x + BR * .9, b.z]])); tail.setAttribute('fill', b.vz > POWER[3][0] ? '#ff9d1c' : '#fff'); tail.setAttribute('opacity', .75); }
+
   // widzowie po bokach: pingwin i mors, podskakują przy strike i spare oraz po wygranej
   const [, cy, ck] = v.at(0, D + .2), mePenguin = home || G.penguin;
   for (const [id, sx, owner] of [['krL', -1, mePenguin ? 0 : 1], ['krR', 1, mePenguin ? 1 : 0]]) {
@@ -255,7 +278,7 @@ function board(home, now) {
       + Array.from({ length: FRAMES }, (_, k) => { const f = c.frames[k + from], cx = x + nw + cw * k; return `<path d="M${cx} ${ry + 6}v${rh - 12}" stroke="var(--soft)" stroke-opacity=".35" stroke-width="1.5"/>` + (f ? `<text x="${cx + cw / 2}" y="${my + 5.5}" font-size="${f.pins.length > 2 ? 13 : 16}">${marks(f)}</text>` : ''); }).join('')
       + `<text x="${x + wide - tw / 2}" y="${my + 8}" font-size="23">${c.score}</text>`; };
   $('krBoard').innerHTML = row(a, 0) + row(b, 1);
-  ['Ty', name].forEach((s, i) => { const n = $('krBoard').querySelectorAll('.krN')[i]; n.textContent = s; n.setAttribute('font-size', Math.min(15, 118 / s.length)); });
+  ['Ty', name].forEach((s, i) => { const n = $('krBoard').querySelectorAll('.krN')[i]; n.textContent = s; n.setAttribute('font-size', Math.min(15, 106 / s.length)); });
 }
-G.games.kregle.test = { K, FRAMES, ALL, outcome, launch, tick, standing, shape, card, marks, whose, aim, level, bits, turn, bowl, get mine() { return mine; }, get his() { return his; }, get seen() { return seen; }, get cur() { return cur; }, get x() { return ballX; } };
+G.games.kregle.test = { K, FRAMES, ALL, outcome, launch, tick, standing, shape, wild, power, POWER, card, marks, whose, aim, level, bits, turn, bowl, get mine() { return mine; }, get his() { return his; }, get seen() { return seen; }, get cur() { return cur; }, get x() { return ballX; } };
 }

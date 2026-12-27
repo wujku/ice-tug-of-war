@@ -1,4 +1,4 @@
-/* Hop po lodzie. Oboje biegną jednocześnie przez ten sam świat: rzędy zależą tylko od numeru rundy, a pojazdy i kry
+/* Hop po lodzie. Oboje biegną jednocześnie przez ten sam świat: rzędy zależą tylko od losu meczu (G.seed), a pojazdy i kry
    tylko od czasu od startu, więc nic poza własną postacią nie trzeba przesyłać. x to kolumna (0-6), row to rząd.
    me.n = najdalszy rząd. me.s = [serca, 1 gdy koniec, czas dojścia do najdalszego rzędu, x, rząd].
    Kto stracił serca, ten czeka, aż rywal go minie albo też skończy. Porażkę ogłasza ten, kto doszedł bliżej. */
@@ -128,7 +128,7 @@ G.games.hop = {
   resize() { scene(); },
   begin() {
     for (const s of [a, z]) { Object.assign(s, runner()); s.cracks = new Map(); }
-    land = world(me.r); prev = hops = 0; word = ''; wordAt = -9e9; ends = ghost = null; fingers.clear(); tell();
+    land = world(G.seed); prev = hops = 0; word = ''; wordAt = -9e9; ends = ghost = null; fingers.clear(); tell();
   },
   /* Przesunięcie działa od razu, gdy palec ruszy o 22 px, a stuknięcie po oderwaniu palca. Każdy palec liczy się osobno. */
   tap(kind, e) {

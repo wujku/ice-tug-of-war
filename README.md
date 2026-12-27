@@ -4,8 +4,9 @@ Gry dla dwóch osób na dwóch telefonach. Bez konta i bez instalacji.
 
 **Zagraj: https://wujku.github.io/ice-tug-of-war/**
 
+- **Chlup!** Ruletka dla dzieci: foka losuje jedną cienką krę z sześciu, a gracze na zmianę wybierają, na którą skoczy ich bohater. Kto wpadnie, wypływa w kole ratunkowym. Raz w meczu można oddać skok. Przegrywa ten, komu zmoknie cała trójka.
 - **Hop po lodzie:** oboje skaczecie jednocześnie przez ten sam świat: między saniami i ratrakami, po krach i po pękającym lodzie. Z tyłu goni zamieć. Każdy ma 3 serca, wygrywa ten, kto dojdzie dalej.
-- **Kręgle:** rzuty na zmianę na wspólnym torze, 5 kolejek ze zwykłą punktacją za strike i spare. Każdy rzut widać na obu telefonach. Przy remisie jest dogrywka.
+- **Kręgle:** rzuty na zmianę na wspólnym torze, 5 kolejek ze zwykłą punktacją za strike i spare. Im szybsze machnięcie, tym mocniejszy rzut: lekki łatwo podkręcić, a najmocniejszy trochę znosi na boki. Każdy rzut widać na obu telefonach. Przy remisie jest dogrywka.
 - **Bitwa na śnieżki:** machnięcie palcem w górę rzuca śnieżkę na ekran rywala, przesuwanie na boki to uniki. Można się kryć za zaspami, które kruszą się od trafień. Wygrywa 5 trafień.
 - **Wieża z prezentów:** pingwin na lince wozi prezenty, stuknięcie upuszcza je na wieżę. Krzywa wieża runie i zabiera jedno z 3 serc, a idealny rzut wysyła rywalowi wiatr. Wygrywa ten, komu na końcu stoi więcej prezentów.
 - **Cymbergaj:** telefony leżą górnymi krawędziami do siebie i tworzą jedno lodowisko. Krążek przelatuje z ekranu na ekran, gra toczy się do 5 goli. W długiej wymianie krążek przyspiesza, a mapka pokazuje połowę rywala.
@@ -23,13 +24,13 @@ To statyczna strona, nie ma kroku budowania.
 
 - `index.html`: wygląd, menu i rysunki.
 - `gra.js`: część wspólna, czyli menu, parowanie, rundy, rewanż i teksty.
-- `lina.js`, `cymbergaj.js`, `wieza.js`, `sniezki.js`, `kregle.js`, `hop.js`: zasady i rysowanie poszczególnych gier. Nowa gra to nowy plik, który dopisuje się do `G.games`, oraz karta w menu.
+- `lina.js`, `cymbergaj.js`, `wieza.js`, `sniezki.js`, `kregle.js`, `hop.js`, `chlup.js`: zasady i rysowanie poszczególnych gier. Nowa gra to nowy plik, który dopisuje się do `G.games`, oraz karta w menu.
 - `room.js`: łączy dwa telefony po WebRTC. Kod pokoju jest w adresie po znaku `#`.
 - `peerjs.min.js`: [PeerJS](https://peerjs.com) 1.5.5, licencja MIT (`LICENSE-peerjs.txt`).
 
 Telefony odnajdują się przez publiczny serwer PeerJS (`0.peerjs.com`), potem łączą się bezpośrednio, a gdy sieć na to nie pozwala, przez publiczne serwery pośredniczące PeerJS.
 
-Trudność ustawia się w jednym miejscu: stała `K` na początku `cymbergaj.js` (wielkość pionka, krążka i bramki, prędkości), `wieza.js` (szybkość wahania, kołysanie, liczba serc), `sniezki.js` (zapas i prędkość śnieżek, szybkość postaci, siła zasp), `kregle.js` (celowanie, podkręcenie, fizyka; obok `FRAMES`, liczba kolejek) i `hop.js` (prędkości, odstępy, zamieć, pękanie lodu).
+Trudność ustawia się w jednym miejscu: stała `K` na początku `cymbergaj.js` (wielkość pionka, krążka i bramki, prędkości), `wieza.js` (szybkość wahania, kołysanie, liczba serc), `sniezki.js` (zapas i prędkość śnieżek, szybkość postaci, siła zasp), `kregle.js` (prędkość i siła rzutu, celowanie, podkręcenie, fizyka; obok `FRAMES`, liczba kolejek), `hop.js` (prędkości, odstępy, zamieć, pękanie lodu) i `chlup.js` (liczba kier i czasy).
 
 Po zmianie pliku `.js` podnieś numer `?v=` w `index.html`, żeby telefony nie używały starej kopii.
 
