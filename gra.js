@@ -108,10 +108,11 @@ G.finish = win => {
   me[win ? 'won' : 'lost'] = me.r; G.score[win ? 'me' : 'opp']++;
   G.push(); draw();
 };
-// licznik odwiedzin zapisuje rozpoczęty mecz: samą nazwę gry, a z dwóch telefonów zgłasza go tylko jeden
+// licznik odwiedzin zapisuje rozpoczęty mecz: nazwę gry i to, czy we dwoje, czy z komputerem; z dwóch telefonów zgłasza go tylko jeden
 function tally() {
   if (!G.penguin) return;
-  try { window.goatcounter?.count?.({ path: 'mecz-' + me.g, title: 'Mecz: ' + G.game.name, referrer: '', event: true, no_session: true }); } catch { /* bez licznika gra się tak samo */ }
+  const bot = G.mode === 'bot';
+  try { window.goatcounter?.count?.({ path: (bot ? 'komputer-' : 'dwoje-') + me.g, title: (bot ? 'Z komputerem: ' : 'We dwoje: ') + G.game.name, referrer: '', event: true, no_session: true }); } catch { /* bez licznika gra się tak samo */ }
 }
 function abandon(text) { note = text; me.vs = null; me.r++; me.n = 0; me.p = me.s = null; G.phase = 'wait'; G.push(); draw(); }
 
