@@ -1,18 +1,24 @@
-/* Chlup! Ruletka dla dzieci. Foka losuje cienką krę, a gracze na zmianę wybierają, na którą skoczy ich bohater.
-   Kto trafi na cienką, wpada do wody i wypływa w kole ratunkowym. Przegrywa ten, komu zmokną wszyscy bohaterowie.
-   me.s = [0, a potem każdy mój ruch: numer kry 0-5 albo 9, czyli oddanie skoku].
+/* Chlup! Ruletka dla dzieci. Foka losuje kruche kry, a gracze na zmianę wybierają, na którą skoczy ich bohater.
+   W pierwszej rundzie krucha jest jedna kra, w każdej następnej o jedną więcej.
+   Kto trafi na kruchą, wpada do wody i wypływa w kole ratunkowym. Przegrywa ten, komu zmokną wszyscy bohaterowie.
+   me.s = [0, a potem każdy mój ruch: numer kry 0-8 albo 9, czyli oddanie skoku].
    Los meczu (G.seed) i kolejność są wspólne, więc z obu list ruchów każdy telefon sam odtwarza ten sam przebieg. */
 {
 const { $, at, me } = G;
-/* SLABS ile kier, TEAM ilu bohaterów, PASS ile razy w meczu można oddać skok.
+/* SLABS ile kier (najwyżej 9), THIN ile kruchych w pierwszej rundzie, MORE ile dochodzi co rundę, TEAM ilu bohaterów, PASS ile razy w meczu można oddać skok.
    Czasy w sekundach: DRAW losowanie, HOP skok, WAIT trzeszczenie (najkrócej, ile dokłada los), SAFE i FALL co było dalej, SWAP oddanie. */
-const K = { SLABS: 6, TEAM: 3, PASS: 1, DRAW: 2, HOP: .5, WAIT: [1.1, 1.2], SAFE: 1, FALL: 2.4, SWAP: 1.1 };
+const K = { SLABS: 9, THIN: 1, MORE: 1, TEAM: 3, PASS: 1, DRAW: 2, HOP: .5, WAIT: [1.1, 1.2], SAFE: 1, FALL: 2.4, SWAP: 1.1 };
 const GIVE = 9, HEROES = [['penguin', 'chSnow', 'chDeer'], ['walrus', 'chSanta', 'chElf']], INK = ['#e5243b', '#ffc21a'];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = p => p * p * (3 - 2 * p);
 
 /* ---------- Zasady ---------- */
 const rnd = (seed, k) => { let s = (seed * 73856093 ^ (k + 1) * 19349663) >>> 0; s = s + 0x6D2B79F5 >>> 0; let v = Math.imul(s ^ s >>> 15, 1 | s); v = v + Math.imul(v ^ v >>> 7, 61 | v) ^ v; return ((v ^ v >>> 14) >>> 0) / 4294967296; };
-const thinOf = (seed, round) => Math.floor(rnd(seed, round) * K.SLABS);
+const thinIn = round => Math.min(K.SLABS - 1, K.THIN + K.MORE * round);
+/* Numery kruchych kier w danej rundzie, bez powtórek. */
+function thinOf(seed, round) {
+  const all = Array.from({ length: K.SLABS }, (_, i) => i);
+  return Array.from({ length: thinIn(round) }, (_, j) => all.splice(Math.floor(rnd(seed, 3000 + round * 16 + j) * all.length), 1)[0]);
+}
 /* Odtwarza mecz z obu list ruchów (0 = ja, 1 = rywal). Zwraca stan końcowy i listę zdarzeń, każde ze stanem tuż przed nim. */
 function replay(seed, starts, lists) {
   let turn = starts, round = 0, hops = 0, over = -1, used = Array(K.SLABS).fill(-1), down = [[], []], give = [K.PASS, K.PASS]; const next = [0, 0], log = [];
@@ -23,7 +29,7 @@ function replay(seed, starts, lists) {
     let m = lists[turn][next[turn]++]; const was = now();
     if (m === GIVE && give[turn]) { give[turn]--; log.push({ kind: 'give', who: turn, dur: K.SWAP, was }); turn ^= 1; continue; }
     m = m % K.SLABS; while (used[m] >= 0) m = (m + 1) % K.SLABS;               // zajęta kra: najbliższa wolna
-    const fall = m === thinOf(seed, round), wait = K.WAIT[0] + K.WAIT[1] * rnd(seed, 2000 + hops);
+    const fall = thinOf(seed, round).includes(m), wait = K.WAIT[0] + K.WAIT[1] * rnd(seed, 2000 + hops);
     log.push({ kind: 'hop', who: turn, hero: was.hero, slab: m, fall, wait, dur: K.HOP + wait + (fall ? K.FALL : K.SAFE), was }); hops++;
     if (!fall) { used[m] = turn; turn ^= 1; continue; }
     down[turn].push(was.hero); if (down[turn].length === K.TEAM) { over = turn; break; }
@@ -31,10 +37,10 @@ function replay(seed, starts, lists) {
   }
   return { ...now(), log };
 }
-/* Komputer nie zna wyniku losowania. Skok oddaje, gdy została jedna kra, a czasem już przy dwóch. */
+/* Komputer nie zna wyniku losowania, tylko liczbę kruchych. Skok oddaje, gdy zostały same kruche, a czasem już przy szansie pół na pół. */
 function choose(s) {
-  const free = s.used.flatMap((u, i) => u < 0 ? [i] : []);
-  return s.give[s.turn] && (free.length === 1 || free.length === 2 && Math.random() < .35) ? GIVE : free[Math.floor(Math.random() * free.length)];
+  const free = s.used.flatMap((u, i) => u < 0 ? [i] : []), risk = thinIn(s.round) / free.length;
+  return s.give[s.turn] && (risk === 1 || risk >= .5 && Math.random() < .35) ? GIVE : free[Math.floor(Math.random() * free.length)];
 }
 
 /* ---------- Przebieg ---------- */
@@ -54,12 +60,13 @@ function decide(v) { if (!mine()) return; move(M, 0, v); tell(); }
 let press = null;
 G.games.chlup = {
   name: 'Chlup!', head: 'Kto wpadnie do wody?', lose: 'Przegrana', exit: true,
-  rule: 'Foka ukrywa jedną cienką krę. Na zmianę wybieracie, na którą skoczyć. Kto pierwszy zamoczy trójkę bohaterów, przegrywa.',
+  rule: 'Foka ukrywa kruchą krę, a co rundę o jedną więcej. Skaczecie na zmianę. Kto pierwszy zamoczy trójkę bohaterów, przegrywa.',
   hint() {
     const who = G.foe() === 'Rywal' ? 'rywal' : G.foe(), my = M.s.turn === 0;
     if (G.phase === 'count') return my ? 'Zaczynasz' : 'Zaczyna ' + who;
-    if (M.cur) return M.cur.kind === 'draw' ? 'Foka losuje krę' : ''; if (M.shown < M.s.log.length || M.s.over >= 0) return '';
-    return !my ? 'Wybiera ' + who : M.s.used.filter(u => u < 0).length === 1 ? 'Została jedna kra!' : 'Wybierz krę';
+    const free = M.s.used.filter(u => u < 0).length;
+    if (M.cur) return M.cur.kind === 'draw' ? 'Foka losuje' : ''; if (M.shown < M.s.log.length || M.s.over >= 0) return '';
+    return !my ? 'Wybiera ' + who : free === 1 ? 'Została jedna kra!' : free === thinIn(M.s.round) ? 'Same kruche kry!' : 'Wybierz krę';
   },
   result: () => `Suche postacie ${K.TEAM - M.s.down[0].length} : ${K.TEAM - M.s.down[1].length}. Mecze: `,
   show(on) { $('chlup').style.display = on ? '' : 'none'; if (!on) demo = null; },
@@ -96,8 +103,8 @@ const slot = (who, h) => [P.cx + (h - 1) * P.gap - (who ? 12 : 0), who ? P.top -
 const SWAP = 'M-9-4H6M2-9 7-4 2 1M9 5H-6M-2 0-7 5-2 10';
 
 function scene() {
-  const { W, H } = G, top = clamp(H * .2, 112, 142), low = H - clamp(H * .205, 118, 150), r = Math.min(56, W * .138), cy = (top + low) / 2 + 2;
-  P = { W, H, top, low, cx: W / 2, cy, r, rx: Math.min(W / 2 - r - 8, 175), ry: Math.min((low - top) / 2 - r * .8, 150), k: clamp(H / 1180, .45, .58), gap: Math.min(86, W * .2), btn: [14, H - 56, 134, 42] };
+  const { W, H } = G, top = clamp(H * .2, 112, 142), low = H - clamp(H * .205, 118, 150), r = Math.min(46, W * .118), cy = (top + low) / 2 + 2;
+  P = { W, H, top, low, cx: W / 2, cy, r, rx: Math.min(W / 2 - r - 8, 175), ry: Math.min((low - top) / 2 - r * .8, 165), k: clamp(H / 1180, .45, .58), gap: Math.min(86, W * .2), btn: [14, H - 56, 134, 42] };
   const wave = (y, up) => { let d = `M${-W * 2} ${up ? -H : H * 2}V${y}`; for (let x = -W * 2, i = 0; x < W * 3; x += 65, i++) d += `Q${x + 32} ${y + (i % 2 ? 9 : -5)} ${x + 65} ${y + (i % 2 ? -2 : 3)}`; return d + `V${up ? -H : H * 2}Z`; };
   const rip = [[.14, .3], [.84, .34], [.5, .24], [.1, .62], [.9, .66], [.46, .73]].map(([x, y]) => `<path d="M${W * x - 16} ${H * y}q8-6 16 0t16 0" stroke="#8fd3ee" stroke-opacity=".5" stroke-width="3" fill="none" stroke-linecap="round"/>`).join('');
   const hero = (w, h) => `<g id="chH${w}${h}"><ellipse class="s" cy="58" rx="42" ry="9" fill="#0b2545" opacity=".2"/><ellipse class="w" cy="22" rx="62" ry="21" fill="light-dark(#1f7fae,#0c3a5e)" stroke="light-dark(#b9dbe6,#8db6c3)" stroke-width="5"/><path class="r" d="M-46 16A46 15 0 0 1 46 16" fill="none" stroke="#a51226" stroke-width="15"/><g class="c"><use/></g><g class="r"><path d="M-46 16A46 15 0 0 0 46 16" fill="none" stroke="#e5243b" stroke-width="15" stroke-linecap="round"/><path d="M-46 16A46 15 0 0 0 46 16" fill="none" stroke="#fff" stroke-width="15" stroke-dasharray="17 23" stroke-dashoffset="-12"/></g></g>`;
@@ -110,6 +117,7 @@ ${Array.from({ length: K.SLABS }, () => `<g class="slab"><g class="one"><path d=
 ${HALF.map(h => `<g class="half"><path d="${poly(h, r, r * .2)}" fill="light-dark(#8fc9dd,#4f93a8)"/><path d="${poly(h, r)}" fill="light-dark(#fff,#dcf0f5)"/></g>`).join('')}
 <g class="flag"><ellipse cy="2" rx="13" ry="4" fill="light-dark(#d3ecf3,#b3d9e3)"/><path d="M0 2V-34" stroke="#7d4a1e" stroke-width="4" stroke-linecap="round"/><path d="M1-34 24-26 1-17Z"/></g></g>`).join('')}
 <g id="chHost"><ellipse cy="20" rx="46" ry="15" fill="#0b2545" opacity=".35"/><g clip-path="url(#chDip)"><g id="chBob"><use href="#chSeal"/><g id="chEyes"><circle cx="-13" cy="-18" r="2.4" fill="#fff"/><circle cx="17" cy="-18" r="2.4" fill="#fff"/></g></g></g><path d="M-44 21Q-30 29-14 24T16 25 44 20" fill="none" stroke="#8fd3ee" stroke-width="4" stroke-linecap="round"/></g>
+<g id="chSign" class="tale" transform="translate(${W / 2} ${cy + r * .86})"><rect x="-58" y="-14" width="116" height="28" rx="14" fill="var(--sheet)" stroke="var(--shade)"/><text y="6" font-size="17"></text></g>
 ${[1, 0].map(w => [0, 1, 2].map(h => hero(w, h)).join('')).join('')}<g id="chSplash">${'<ellipse fill="none" stroke="#fff" stroke-width="4"/>'.repeat(2)}${'<circle fill="#d9f3fb"/>'.repeat(10)}</g></g>
 <path id="chTop" d="M0 0H${W}V72Q${W * .92} 88 ${W * .8} 74T${W * .6} 76T${W * .4} 74T${W * .2} 77T0 74Z" fill="var(--ice)" stroke="var(--snow)" stroke-width="6"/>
 <g id="chTale" class="tale"><g class="foe"><rect x="12" y="12" height="30" rx="15" fill="var(--sheet)" stroke="var(--shade)"/><text y="33" x="26" font-size="17" style="text-anchor:start"></text><path d="${SWAP}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
@@ -142,11 +150,12 @@ function render(now) {
 
   // kadr: pokaz mieści się między tytułem a panelem, a po meczu widać całą planszę nad panelem
   const low = H - G.sheetH, seen = home ? [74, low + 14] : ended && G.settled ? [0, low] : null, all = $('chAll');
-  if (seen) { const from = home ? P.cy - P.ry - P.r * 1.5 : 0, to = home ? P.cy + P.ry + P.r * 1.3 : H - 36, k = clamp((seen[1] - seen[0]) / (to - from), .3, 1); all.setAttribute('transform', `translate(${P.cx * (1 - k)} ${(seen[0] + seen[1]) / 2 - (from + to) / 2 * k}) scale(${k})`); }
+  if (seen) { const from = home ? P.cy - P.ry - P.r * .95 : 0, to = home ? P.cy + P.ry + P.r * .8 : H - 36, k = clamp((seen[1] - seen[0]) / (to - from), .3, 1); all.setAttribute('transform', `translate(${P.cx * (1 - k)} ${(seen[0] + seen[1]) / 2 - (from + to) / 2 * k}) scale(${k})`); }
   else all.removeAttribute('transform');
   $('chTop').style.display = home ? '' : 'none'; $('chTale').style.display = home || ended && G.settled ? 'none' : '';
 
   // kry: przy losowaniu krążą i zwalniają, potem są nie do odróżnienia
+  const thin = thinOf(m.seed, s.round), show = jump && c.fall ? clamp((jump.splash - .7) / .5, 0, 1) : s.over >= 0 ? 1 : 0;   // po wpadnięciu widać też pozostałe kruche kry
   const spin = draw >= 0 && !calm ? (1 - (1 - draw) ** 2.4) * 2 : 0, pick = !home && !ended && mine(), slabs = $('chAll').querySelectorAll('.slab');
   slabs.forEach((g, i) => {
     const [x, y] = spot(i, spin), mineHop = jump && c.slab === i, bob = calm ? 0 : Math.sin(now / 600 + i * 1.3) * 2.5, shake = mineHop && jump.shake && !calm ? Math.sin(now / 14) * 2.2 * jump.shake : 0, born = draw >= 0 ? clamp(draw * 6 - i * .3, 0, 1) : 1;
@@ -154,15 +163,17 @@ function render(now) {
     const broke = mineHop && jump.broke > 0, [one, h1, h2, flag] = g.children, top = one.querySelector('.t'); one.style.display = broke ? 'none' : '';
     [h1, h2].forEach((h, n) => { h.style.display = broke ? '' : 'none'; if (broke) { const d = n ? 1 : -1, f = Math.max(0, jump.splash - 1) / 1.2; h.setAttribute('transform', `translate(${d * P.r * .34 * jump.broke} ${P.r * .16 * jump.broke}) rotate(${d * 16 * jump.broke})`); h.setAttribute('opacity', 1 - clamp(f, 0, 1)); } });
     const free = s.used[i] < 0, glow = pick && free; top.setAttribute('stroke', glow ? '#ffc21a' : 'none'); top.setAttribute('stroke-width', glow ? 5 + (calm ? 0 : Math.sin(now / 220) * 1.6) : 0);
-    const cr = mineHop ? jump.crack : 0; one.querySelector('.crack').style.display = cr > 0 ? '' : 'none'; if (cr > 0) [...one.querySelector('.crack').children].forEach((p, n) => p.setAttribute('stroke-dashoffset', 1 - clamp(cr * 1.7 - n * .17, 0, 1)));
+    const cr = mineHop ? jump.crack : free && thin.includes(i) ? show : 0; top.setAttribute('fill-opacity', mineHop ? 1 : 1 - cr * .45); one.querySelector('.crack').style.display = cr > 0 ? '' : 'none'; if (cr > 0) [...one.querySelector('.crack').children].forEach((p, n) => p.setAttribute('stroke-dashoffset', 1 - clamp(cr * 1.7 - n * .17, 0, 1)));
     const owner = free ? mineHop && jump.planted ? c.who : -1 : s.used[i]; flag.style.display = owner >= 0 && draw < 0 ? '' : 'none'; if (owner >= 0) flag.lastElementChild.setAttribute('fill', INK[owner]);
   });
 
   // foka: przy losowaniu nurkuje i krąży pod krami, potem obserwuje skaczącego
   const dive = draw < 0 ? 0 : clamp(Math.min(draw * 7, (1 - draw) * 7), 0, 1), look = jump ? jump.pos : null, a = draw * 19;
-  $('chHost').setAttribute('transform', `translate(${P.cx} ${P.cy + 6}) scale(${P.r / 56})`); $('chBob').setAttribute('transform', `translate(0 ${dive * 90 + (calm ? 0 : Math.sin(now / 500) * 2.5) - (jump && c.fall && jump.splash > .1 && !calm ? Math.abs(Math.sin(now / 110)) * 9 : 0)})`);
+  $('chHost').setAttribute('transform', `translate(${P.cx} ${P.cy - P.r * .3}) scale(${P.r / 50})`); $('chBob').setAttribute('transform', `translate(0 ${dive * 90 + (calm ? 0 : Math.sin(now / 500) * 2.5) - (jump && c.fall && jump.splash > .1 && !calm ? Math.abs(Math.sin(now / 110)) * 9 : 0)})`);
   if (look) { const dx = look[0] - P.cx, dy = look[1] - P.cy, d = Math.hypot(dx, dy) || 1; $('chEyes').setAttribute('transform', `translate(${dx / d * 3 - 1} ${dy / d * 3 + 2})`); } else $('chEyes').setAttribute('transform', '');
   $('chShade').style.display = dive > .3 && !calm ? '' : 'none'; $('chShade').setAttribute('transform', `translate(${P.cx + Math.cos(a) * P.rx} ${P.cy + Math.sin(a) * P.ry + 8}) rotate(${Math.cos(a) * 20})`);
+
+  const sign = $('chSign'), left = `Kruche: ${thin.length} z ${s.used.filter(u => u < 0).length}`; sign.style.display = ended ? 'none' : ''; if (sign.lastElementChild.textContent !== left) sign.lastElementChild.textContent = left;
 
   // bohaterowie: suchy stoi na brzegu, mokry pływa w przeręblu w kole ratunkowym
   const team = home || G.penguin ? 0 : 1;
@@ -186,8 +197,8 @@ function render(now) {
     const my = T.querySelector('.mine rect'); my.setAttribute('stroke-width', s.turn === 0 && !ended ? 4 : 1); my.setAttribute('stroke', s.turn === 0 && !ended ? '#ffc21a' : 'var(--shade)');
     const btn = T.querySelector('.btn'); btn.style.display = s.give[0] && !ended ? '' : 'none'; btn.setAttribute('opacity', pick ? 1 : .35);
   }
-  const r = jump ? e - K.HOP - c.wait : -1, word = !c ? '' : c.kind === 'draw' ? e < 1.5 ? 'Losowanie!' : '' : c.kind === 'give' ? c.who ? 'Teraz Ty!' : 'Oddane!' : r >= 0 && r < .95 ? c.fall ? 'Chlup!' : 'Uff!' : '';
-  G.big(home ? '' : phase === 'count' ? G.countdown(now) : ended ? G.settled ? '' : G.won ? 'Wygrana!' : 'Przegrana' : word, W / 2, P.cy, phase === 'count', ended ? 0 : 54);
+  const r = jump ? e - K.HOP - c.wait : -1, word = !c ? '' : c.kind === 'draw' ? e < 1.5 ? thin.length + (thin.length === 1 ? ' krucha kra' : thin.length < 5 ? ' kruche kry' : ' kruchych kier') : '' : c.kind === 'give' ? c.who ? 'Teraz Ty!' : 'Oddane!' : r >= 0 && r < .95 ? c.fall ? 'Chlup!' : 'Uff!' : '';
+  G.big(home ? '' : phase === 'count' ? G.countdown(now) : ended ? G.settled ? '' : G.won ? 'Wygrana!' : 'Przegrana' : word, W / 2, phase === 'count' ? P.cy : P.cy - 14, phase === 'count', ended ? 0 : Math.min(54, W * 1.5 / Math.max(6, word.length)));
 }
-G.games.chlup.test = { K, GIVE, replay, thinOf, choose, match, move, decide, mine, spot, get M() { return M; }, get P() { return P; } };
+G.games.chlup.test = { K, GIVE, replay, thinOf, thinIn, choose, match, move, decide, mine, spot, get M() { return M; }, get P() { return P; } };
 }
