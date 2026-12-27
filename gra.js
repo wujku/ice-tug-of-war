@@ -33,7 +33,7 @@ const tidy = v => typeof v !== 'string' ? '' : [...v.slice(0, 200).replace(/\p{C
 const read = p => {
   const q = p.presence || {}, d = q.p;
   return { peer: p.peer, name: tidy(q.name), c: heroOf(q.c)?.id || '', on: q.on === true, g: typeof q.g === 'string' ? q.g : 'lina', vs: typeof q.vs === 'string' ? q.vs : null,
-    r: int(q.r), n: int(q.n), lost: int(q.lost), won: int(q.won),
+    r: int(q.r), n: int(q.n), lost: int(q.lost), won: int(q.won), v: int(q.v),
     p: d && typeof d === 'object' ? { k: int(d.k), x: num(d.x, 0, 1), vx: num(d.vx, -9, 9), vy: num(d.vy, -9, 9) } : null,
     s: Array.isArray(q.s) && q.s.length <= 160 ? q.s.map(v => num(v, -9, 9999)) : null };
 };
@@ -64,6 +64,33 @@ function pair() {                           // szukanie rywala, dopóki oboje ni
   if (o.r > me.r) { me.r = o.r; me.n = 0; me.p = me.s = null; G.push(); }
   if (o.r === me.r) begin();
 }
+
+/* ---------- Nowa wersja ----------
+   Numerem wersji jest ?v= przy skryptach w index.html. Po powrocie do gry i w menu pytam serwer o aktualny numer.
+   Gdy jest wyższy, strona sama się przeładowuje: w menu, a po dłuższej przerwie także na innych ekranach, ale nigdy w trakcie meczu. */
+const VERSION = me.v = int(Number(/[?&]v=(\d+)/.exec(document.currentScript?.src || '')?.[1])), TRY = 'gry-na-dwa-telefony.wersja';
+let newest = VERSION, asked = 0, hid = 0, leaving = false;
+const calmNow = back => G.phase === 'menu' ? $('nick').hidden : !!back && G.phase !== 'count' && G.phase !== 'play';
+async function look(back) {
+  if (!VERSION || Date.now() - asked < (back ? 3000 : 20000)) return;
+  asked = Date.now();
+  try {                                     // cache: reload omija pamięć przeglądarki i od razu wpisuje do niej świeżą stronę
+    const r = await fetch(location.pathname + location.search, { cache: 'reload', signal: AbortSignal.timeout?.(8000) }), v = r.ok && /gra\.js\?v=(\d+)/.exec(await r.text());
+    if (v) newest = Math.max(newest, int(Number(v[1])));
+  } catch { /* bez sieci zostaje ta wersja */ }
+  update(back);
+}
+function update(back) {
+  if (newest <= VERSION || leaving || !calmNow(back)) return;
+  try { const [v, at] = JSON.parse(sessionStorage.getItem(TRY)) || []; if (v === newest && Date.now() - at < 3e5) return; } catch { return; }   // jedna próba na 5 minut, żeby nie wpaść w pętlę
+  leaving = true; draw();
+  setTimeout(() => {
+    if (!calmNow(back)) { leaving = false; return draw(); }   // ktoś zdążył wejść do gry, więc odświeżę po powrocie do menu
+    try { sessionStorage.setItem(TRY, JSON.stringify([newest, Date.now()])); location.reload(); } catch { leaving = false; }
+  }, 900);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) hid = Date.now(); else look(hid > 0 && Date.now() - hid > 30000); });
+addEventListener('pageshow', e => { if (e.persisted) look(true); });
 
 /* ---------- Przebieg rundy ---------- */
 // los z obu identyfikatorów (nowe po każdym otwarciu strony) i numeru rundy: oba telefony liczą to samo
@@ -121,7 +148,7 @@ function practice() {
   if (G.mode !== 'bot') { lastGame = null; last = null; }
   G.mode = 'bot'; me.r++; G.bot.r = me.r; G.bot.n = 0; begin();
 }
-function menu() { leave(); G.phase = 'menu'; me.g = null; G.push(); draw(); }
+function menu() { leave(); G.phase = 'menu'; me.g = null; G.push(); draw(); look(); }
 $('go').onclick = () => G.phase === 'end' && G.mode === 'bot' ? practice() : ready();
 $('bot').onclick = () => { leave(); practice(); };
 $('quit').onclick = () => { if (G.phase === 'end') return menu(); leave(); G.phase = 'home'; draw(); };
@@ -193,6 +220,7 @@ function draw() {
   }
   show('room', !!room?.code && net !== 'brak' && (phase === 'menu' || phase === 'wait')); for (const id of ['fresh', 'rename', 'nickRow']) show(id, phase === 'menu'); show('head', phase !== 'menu');
   put('myName', me.name || 'bez nicku'); put('myHero', 'Postać: ' + G.skin.me.name); G.wear($('myFace'), G.skin.me.face); if (!$('nick').hidden) casting();
+  show('version', phase === 'menu' && !!VERSION); put('version', 'Wersja ' + VERSION + (o[0]?.v && o[0].v !== VERSION ? `, ${nick || 'drugi telefon'} ma ${o[0].v}` : ''));
   if (room?.code) { put('code', room.code); put('count', room.full ? 'pełny, grają tu już dwa telefony' : net === 'łączę' ? 'łączę…' : o.length ? nick ? `2 z 2: Ty i ${nick}` : '2 z 2 telefonów' : '1 z 2 telefonów'); }
   put('fresh', now - sureNew < 2500 ? 'Rozłączyć?' : 'Nowy link');
   const shape = phase + ':' + [...document.querySelectorAll('#sheet button')].map(b => b.offsetParent ? 1 : 0).join('');
@@ -221,6 +249,7 @@ function draw() {
     put('info', (game.result?.() || '') + `Ty ${score.me} : ${score.opp} ${foe}` + (call ? '. ' + calling
       : mode === 'bot' ? '' : relink ? '. Łączę ponownie…' : !r || !r.on ? `. ${foe} już nie gra.` : r.r > me.r ? `. ${foe} chce rewanżu!` : ''));
   }
+  if (leaving) put('info', 'Jest nowa wersja gry. Odświeżam, to potrwa tylko chwilę.');
 }
 
 /* ---------- Tło i wspólne rysowanie ---------- */
@@ -282,7 +311,10 @@ function frame(now) {
 G.start = async () => {
   for (const id in G.games) $('card-' + id).onclick = () => { pick(id); G.push(); draw(); };
   addEventListener('resize', land); land(); skins(); draw(); requestAnimationFrame(frame);
-  setInterval(() => { skins(); draw(); }, 200);
+  setInterval(() => {
+    skins(); draw(); if (document.hidden || G.phase !== 'menu') return;
+    update(); if (Date.now() - asked > 120000 || others()[0]?.v > VERSION) look();   // rywal z nowszą wersją to znak, że już jest
+  }, 200);
   try { room = await window.claude?.use('room') || null; } catch { room = null; }   // pokój z pliku room.js
   if (!room) { net = 'brak'; return draw(); }
   const dead = () => { net = 'brak'; if (G.mode === 'net' && G.phase !== 'menu') { G.phase = 'home'; me.on = false; me.vs = null; } draw(); };

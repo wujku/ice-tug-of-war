@@ -31,6 +31,7 @@ To statyczna strona, nie ma kroku budowania.
 - `lina.js`, `cymbergaj.js`, `wieza.js`, `sniezki.js`, `kregle.js`, `hop.js`, `chlup.js`, `curling.js`, `golf.js`: zasady i rysowanie poszczególnych gier. Nowa gra to nowy plik, który dopisuje się do `G.games`, oraz karta w menu.
 - `room.js`: łączy dwa telefony po WebRTC. Kod pokoju jest w adresie po znaku `#`.
 - `ikona.svg`, `apple-touch-icon.png`, `favicon.svg`, `favicon.png`: ikona na ekran główny (źródło i gotowy obraz) oraz ikonka karty.
+- **Numer wersji** to `?v=` przy skryptach w `index.html`; widać go na dole menu. Po każdej zmianie podnieś go przy wszystkich skryptach naraz: otwarte gry, także te z ikony na ekranie głównym, poznają po nim, że mają się odświeżyć.
 - `peerjs.min.js`: [PeerJS](https://peerjs.com) 1.5.5, licencja MIT (`LICENSE-peerjs.txt`).
 
 Telefony odnajdują się przez publiczny serwer PeerJS (`0.peerjs.com`), potem łączą się bezpośrednio, a gdy sieć na to nie pozwala, przez publiczne serwery pośredniczące PeerJS.
