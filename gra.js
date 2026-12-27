@@ -216,6 +216,28 @@ G.big = (word, x, y, digits, size) => {
   const b = $('big'); if (b.textContent !== word) b.textContent = word;
   b.setAttribute('x', x); b.setAttribute('y', y); b.setAttribute('font-size', digits ? 130 : size || Math.min(76, G.W * 1.5 / Math.max(1, word.length)));
 };
+/* Naciąganie jak w procy: palec można położyć gdziekolwiek, liczy się przesunięcie od tego miejsca (dx, dy).
+   tap zwraca prawdę, gdy palec został puszczony. */
+G.sling = () => {
+  const s = { on: false, id: 0, x: 0, y: 0, dx: 0, dy: 0, clear() { s.on = false; s.dx = s.dy = 0; } };
+  s.tap = (kind, e, ready) => {
+    if (e.pointerId === undefined) return false;
+    if (kind === 'down') { if (ready && !s.on) Object.assign(s, { on: true, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); return false; }
+    if (!s.on || e.pointerId !== s.id) return false;
+    if (!ready || e.type === 'pointercancel') { s.clear(); return false; }
+    s.dx = s.x - e.clientX; s.dy = s.y - e.clientY; if (kind === 'up') s.on = false; return kind === 'up';
+  };
+  return s;
+};
+/* Tabela u góry ekranu, wiersz na gracza: { name, color, cells, total, on }. Rysuje się tylko po zmianie. */
+G.table = (box, rows) => {
+  const key = JSON.stringify([rows, G.W]); if (box.dataset.k === key) return; box.dataset.k = key;
+  const x = 10, wide = Math.min(G.W - 102, 400), rh = 35, nw = 88, tw = 44, cw = (wide - nw - tw) / rows[0].cells.length;
+  box.innerHTML = rows.map((r, i) => { const y = 12 + i * (rh + 3), my = y + rh / 2;
+    return `<rect x="${x}" y="${y}" width="${wide}" height="${rh}" rx="11" fill="var(--sheet)" stroke="${r.on ? '#ffc21a' : 'var(--shade)'}" stroke-width="${r.on ? 4 : 1}"/><circle cx="${x + 13}" cy="${my}" r="5" fill="${r.color}" stroke="#0b2545" stroke-width="1.2"/><text class="who" x="${x + 22}" y="${my + 5}" style="text-anchor:start"></text>`
+      + r.cells.map((c, k) => `<path d="M${x + nw + cw * k} ${y + 6}v${rh - 12}" stroke="var(--soft)" stroke-opacity=".35" stroke-width="1.5"/><text x="${x + nw + cw * (k + .5)}" y="${my + 5.5}" font-size="16">${c}</text>`).join('') + `<text x="${x + wide - tw / 2}" y="${my + 8}" font-size="23">${r.total}</text>`; }).join('');
+  box.querySelectorAll('.who').forEach((t, i) => { t.textContent = rows[i].name; t.setAttribute('font-size', Math.min(15, 106 / rows[i].name.length)); });
+};
 G.countdown = now => String(Math.min(3, Math.max(1, Math.ceil((G.t0 - now) / 1000))));
 
 function land() {

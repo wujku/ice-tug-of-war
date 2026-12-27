@@ -4,6 +4,8 @@ Gry dla dwóch osób na dwóch telefonach. Bez konta i bez instalacji.
 
 **Zagraj: https://wujku.github.io/ice-tug-of-war/**
 
+- **Foczy curling:** zamiast kamieni po lodzie suną foki. Rzut jak z procy, a pocieranie ekranu wydłuża ślizg i prostuje tor. 3 rundy po 3 foki, punkty dostaje ten, kto leży najbliżej środka tarczy.
+- **Mini golf:** oboje gracie jednocześnie na tych samych dołkach i widzicie piłkę rywala na żywo. 5 z 13 dołków, losowanych co mecz. Wygrywa mniej uderzeń, a przy remisie krótszy czas.
 - **Chlup!** Ruletka dla dzieci: foka losuje jedną cienką krę z sześciu, a gracze na zmianę wybierają, na którą skoczy ich bohater. Kto wpadnie, wypływa w kole ratunkowym. Raz w meczu można oddać skok. Przegrywa ten, komu zmoknie cała trójka.
 - **Hop po lodzie:** oboje skaczecie jednocześnie przez ten sam świat: między saniami i ratrakami, po krach i po pękającym lodzie. Z tyłu goni zamieć. Każdy ma 3 serca, wygrywa ten, kto dojdzie dalej.
 - **Kręgle:** rzuty na zmianę na wspólnym torze, 5 kolejek ze zwykłą punktacją za strike i spare. Im szybsze machnięcie, tym mocniejszy rzut: lekki łatwo podkręcić, a najmocniejszy trochę znosi na boki. Każdy rzut widać na obu telefonach. Przy remisie jest dogrywka.
@@ -24,13 +26,13 @@ To statyczna strona, nie ma kroku budowania.
 
 - `index.html`: wygląd, menu i rysunki.
 - `gra.js`: część wspólna, czyli menu, parowanie, rundy, rewanż i teksty.
-- `lina.js`, `cymbergaj.js`, `wieza.js`, `sniezki.js`, `kregle.js`, `hop.js`, `chlup.js`: zasady i rysowanie poszczególnych gier. Nowa gra to nowy plik, który dopisuje się do `G.games`, oraz karta w menu.
+- `lina.js`, `cymbergaj.js`, `wieza.js`, `sniezki.js`, `kregle.js`, `hop.js`, `chlup.js`, `curling.js`, `golf.js`: zasady i rysowanie poszczególnych gier. Nowa gra to nowy plik, który dopisuje się do `G.games`, oraz karta w menu.
 - `room.js`: łączy dwa telefony po WebRTC. Kod pokoju jest w adresie po znaku `#`.
 - `peerjs.min.js`: [PeerJS](https://peerjs.com) 1.5.5, licencja MIT (`LICENSE-peerjs.txt`).
 
 Telefony odnajdują się przez publiczny serwer PeerJS (`0.peerjs.com`), potem łączą się bezpośrednio, a gdy sieć na to nie pozwala, przez publiczne serwery pośredniczące PeerJS.
 
-Trudność ustawia się w jednym miejscu: stała `K` na początku `cymbergaj.js` (wielkość pionka, krążka i bramki, prędkości), `wieza.js` (szybkość wahania, kołysanie, liczba serc), `sniezki.js` (zapas i prędkość śnieżek, szybkość postaci, siła zasp), `kregle.js` (prędkość i siła rzutu, celowanie, podkręcenie, fizyka; obok `FRAMES`, liczba kolejek), `hop.js` (prędkości, odstępy, zamieć, pękanie lodu) i `chlup.js` (liczba kier i czasy).
+Trudność ustawia się w jednym miejscu: stała `K` na początku `cymbergaj.js` (wielkość pionka, krążka i bramki, prędkości), `wieza.js` (szybkość wahania, kołysanie, liczba serc), `sniezki.js` (zapas i prędkość śnieżek, szybkość postaci, siła zasp), `kregle.js` (prędkość i siła rzutu, celowanie, podkręcenie, fizyka; obok `FRAMES`, liczba kolejek), `hop.js` (prędkości, odstępy, zamieć, pękanie lodu), `chlup.js` (liczba kier i czasy), `curling.js` (tarcie, skręcanie, pocieranie; obok `ENDS` i `TEAM`) i `golf.js` (tarcie, zasięg; obok `HOLES`, a w `COURSE` układ dołków).
 
 Po zmianie pliku `.js` podnieś numer `?v=` w `index.html`, żeby telefony nie używały starej kopii.
 

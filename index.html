@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Gry na dwa telefony</title>
-<meta name="description" content="Chlup!, hop po lodzie, kręgle, bitwa na śnieżki, wieża z prezentów, cymbergaj i przeciąganie liny dla dwóch osób na dwóch telefonach. Bez konta i bez instalacji.">
+<meta name="description" content="Foczy curling, mini golf, chlup!, hop po lodzie, kręgle, bitwa na śnieżki, wieża z prezentów, cymbergaj i przeciąganie liny dla dwóch osób na dwóch telefonach. Bez konta i bez instalacji.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Nunito:wght@600;800&display=swap">
 <style>
@@ -45,16 +45,15 @@ button{width:100%;min-height:48px;border:0;border-radius:16px;font-size:19px;col
 #back,#exit{position:absolute;top:14px;width:auto;min-width:44px;min-height:44px;padding:0 12px;border-radius:22px;background:var(--sheet);font-size:17px;line-height:1}
 #back{left:12px}#exit{right:12px}#exit,#hint{box-shadow:0 2px 8px rgba(11,37,69,.3)}
 #back svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
-#menu{position:absolute;top:80px;left:16px;right:16px;bottom:calc(var(--sh,200px) + 14px);max-width:488px;margin:auto;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:14px 8px}
-.card{grid-column:span 4;position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;padding:0;overflow:hidden;border-radius:20px;background:var(--sheet);box-shadow:0 5px 0 var(--shade)}
-.card:nth-child(-n+4){grid-column:span 3}.card:nth-child(-n+4) i{padding-inline:6px;font-size:12px}.card:nth-child(-n+4) span{font-size:clamp(14px,4vw,18px)}
+#menu{position:absolute;top:80px;left:16px;right:16px;bottom:calc(var(--sh,200px) + 14px);max-width:488px;margin:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:14px 8px}
+.card{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;padding:0;overflow:hidden;border-radius:20px;background:var(--sheet);box-shadow:0 5px 0 var(--shade)}
 .card:active{transform:translateY(3px);box-shadow:0 2px 0 var(--shade)}
 .card svg{display:block;width:100%;height:100%;min-height:0}
-.card span{display:grid;place-content:center;min-height:2.9em;padding:3px 4px 2px;font-size:clamp(14px,4.2vw,19px);line-height:1.08}
+.card span{display:grid;place-content:center;min-height:2em;padding:3px 4px 2px;white-space:nowrap;font-size:clamp(14px,4.1vw,19px);line-height:1.08}
 .card i{position:absolute;top:6px;left:50%;max-width:calc(100% - 8px);transform:translateX(-50%);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 9px;border-radius:13px;background:#ffc21a;color:#0b2545;font-style:normal;font-size:14px;line-height:1.2}
 .tale text{font-family:"Baloo 2",system-ui,sans-serif;font-weight:800;text-anchor:middle;fill:var(--ink)}
 .ice{fill:#fff;font-family:"Baloo 2",system-ui,sans-serif;font-weight:800;text-anchor:middle}
-@media(max-height:620px){#menu{gap:11px 9px}.card span{min-height:2.5em;padding-block:1px}#sheet{gap:9px;padding-block:16px 18px}#go{min-height:56px}#menu{top:66px}h1{padding-top:14px}body:not(.menu) h1{padding-top:24px}}
+@media(max-height:620px){#menu{gap:9px 9px}.card span{min-height:1.5em;padding-block:0}#sheet{gap:9px;padding-block:16px 18px}#go{min-height:56px}#menu{top:66px}h1{padding-top:14px}body:not(.menu) h1{padding-top:24px}}
 button:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}
 .score,#hint{position:absolute;padding:8px 14px;border-radius:18px;background:var(--sheet);color:var(--ink);pointer-events:none}
 .score{left:14px;font-size:16px;line-height:1.1;text-align:center;min-width:72px;max-width:60vw;white-space:nowrap}
@@ -63,7 +62,7 @@ button:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}
 #hint{right:14px;bottom:16px;font:800 18px/1.2 "Baloo 2",system-ui,sans-serif}
 </style>
 <script src="peerjs.min.js"></script>
-<script src="room.js?v=11"></script>
+<script src="room.js?v=12"></script>
 </head>
 <body>
 <svg id="stage" aria-hidden="true">
@@ -143,6 +142,11 @@ button:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}
       <path d="M-22 0-11 10 0 1 11 10 22 0Q0-8-22 0Z" fill="#e5243b"/><path d="M-26-33Q-14-66 24-62L20-56Q26-46 26-33Z" fill="#1f9a6e"/><circle cx="25" cy="-61" r="6.5" fill="#ffc21a"/><path d="M-28-38Q0-46 28-38V-28Q0-36-28-28Z" fill="#e5243b"/></g>
     <g id="chSeal"><path d="M0-46C26-46 36-24 38 26H-38C-36-24-26-46 0-46Z" fill="#7d95ad"/><path d="M0-46C26-46 36-24 38 26H12C24 0 20-34 0-46Z" fill="#647c95"/><circle cx="-15" cy="-17" r="7" fill="#0b1a33"/><circle cx="15" cy="-17" r="7" fill="#0b1a33"/><ellipse cx="-9" cy="2" rx="13" ry="10" fill="#c3d1de"/><ellipse cx="9" cy="2" rx="13" ry="10" fill="#c3d1de"/><ellipse cy="-6" rx="7" ry="5" fill="#0b1a33"/>
       <path d="M-14 0-40-5M-14 4-39 6M14 0 40-5M14 4 39 6" stroke="#e8eff5" stroke-width="2" stroke-linecap="round"/><path d="M-6-38h.1M4-41h.1M9-35h.1" stroke="#536a82" stroke-width="5" stroke-linecap="round"/></g>
+    <g id="cuSeal"><path d="M-3 40Q-22 44-27 60-10 64 0 53 10 64 27 60 22 44 3 40Z" fill="#536a82"/><path d="M-36-4Q-58 4-60 24-44 27-31 15ZM36-4Q58 4 60 24 44 27 31 15Z" fill="#647c95"/>
+      <path d="M0-30C30-30 43-8 41 14 39 38 20 50 0 50S-39 38-41 14C-43-8-30-30 0-30Z" fill="#8ea5bc"/><path d="M0-30C30-30 43-8 41 14 39 38 20 50 0 50 26 38 30-6 0-30Z" fill="#7a92ab"/><path d="M-14 24h.1M6 34h.1M18 18h.1M-22 8h.1" stroke="#647c95" stroke-width="7" stroke-linecap="round"/>
+      <path d="M-33-17Q0 8 33-17L36-4Q0 21-36-4Z" fill="currentColor"/><path d="M12 5 25 0 31 26 18 31Z" fill="currentColor"/><path d="M12 5 25 0 31 26 18 31Z" fill="#0b2545" opacity=".18"/>
+      <circle cy="-30" r="27" fill="#a3b8cb"/><path d="M8-55.8A27 27 0 0 1 8-4.2 34 34 0 0 0 8-55.8Z" fill="#8ea5bc"/><circle cx="-11" cy="-29" r="5.8" fill="#0b1a33"/><circle cx="11" cy="-29" r="5.8" fill="#0b1a33"/><circle cx="-9" cy="-31" r="2" fill="#fff"/><circle cx="13" cy="-31" r="2" fill="#fff"/>
+      <ellipse cx="-6" cy="-45" rx="9.5" ry="7" fill="#d6e1ea"/><ellipse cx="6" cy="-45" rx="9.5" ry="7" fill="#d6e1ea"/><ellipse cy="-51" rx="5.5" ry="4" fill="#0b1a33"/><path d="M-13-45-29-50M-13-42-29-41M13-45 29-50M13-42 29-41" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></g>
   </defs>
   <g id="land"></g>
   <g id="lina">
@@ -164,10 +168,21 @@ button:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}
   <g id="kregle"></g>
   <g id="hop"></g>
   <g id="chlup"></g>
+  <g id="curling"></g>
+  <g id="golf"></g>
   <text id="big" text-anchor="middle" dominant-baseline="central" fill="#fff" stroke="#0b2545" stroke-width="14" stroke-linejoin="round" paint-order="stroke" class="num"></text>
 </svg>
 <h1 id="title">Gry na dwa telefony</h1>
 <nav id="menu">
+  <button class="card" id="card-curling"><svg viewBox="-80 -56 160 112" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <rect x="-300" y="-300" width="600" height="600" fill="#d9f6f8"/><path d="M-58-40l20-15M44 50l22-16M58-34l14-10M-72 40l16-12" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle r="50" fill="#1f7fae"/><circle r="36" fill="#fff"/><circle r="22" fill="#e5243b"/><circle r="8" fill="#fff"/>
+    <use href="#cuSeal" style="color:#e5243b" transform="translate(-8 8) rotate(24) scale(.62)"/><use href="#cuSeal" style="color:#ffc21a" transform="translate(50 -26) rotate(-52) scale(.5)"/></svg>
+    <span>Foczy curling<i hidden>Rywal czeka</i></span></button>
+  <button class="card" id="card-golf"><svg viewBox="-80 -56 160 112" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <rect x="-300" y="-300" width="600" height="600" fill="#4fcad3"/><path d="M-66 30l24-18M50-32l20-15M54 46l16-12" stroke="#a5ecee" stroke-width="6" stroke-linecap="round"/><ellipse cx="22" cy="24" rx="21" ry="12" fill="#0b2545" stroke="#fff" stroke-width="4"/><path d="M22 24V-44" stroke="#7d4a1e" stroke-width="6" stroke-linecap="round"/><path d="M25-46 62-33 25-19Z" fill="#e5243b"/>
+    <g fill="none" stroke-linecap="round"><path d="M-64-30-26-38" stroke="#fff" stroke-width="13"/><path d="M-64-30-26-38" stroke="#e5243b" stroke-width="13" stroke-linecap="butt" stroke-dasharray="7 8"/><path d="M-22 28-2 26" stroke="#0b2545" stroke-width="4.5" stroke-dasharray="1 9"/></g>
+    <circle cx="-40" cy="30" r="15" fill="#e5243b" stroke="#0b2545" stroke-width="3"/><path d="M-40 21V39M-48 25.5-32 34.5M-48 34.5-32 25.5" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+    <span>Mini golf<i hidden>Rywal czeka</i></span></button>
   <button class="card" id="card-chlup"><svg viewBox="-66 -72 132 144" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
     <rect x="-300" y="-300" width="600" height="600" fill="#1f7fae"/><path d="M-50-52q8-6 16 0t16 0M24-58q8-6 16 0t16 0M-58 60q8-6 16 0t16 0" stroke="#8fd3ee" stroke-width="3.5" fill="none" stroke-linecap="round"/>
     <path d="M-62 14-34-12-8-6-20 14-6 26-32 48-58 40ZM12-8 44-14 62 12 50 42 16 50 4 28 18 14Z" fill="#fff"/><path d="M-58 40-32 48-6 26V34L-32 57-58 48ZM16 50 50 42 62 12V21L50 51 16 59 5 37 4 28Z" fill="#8fc9dd"/>
@@ -193,16 +208,16 @@ button:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}
     <use href="#penguin" transform="translate(-68 4) rotate(-7) scale(.86)"/><use href="#walrus" transform="translate(68 4) rotate(7) scale(.86)"/>
     <path d="M-112 60Q-104 26-78 30-62 12-44 26-24 26-22 56ZM112 60Q104 26 78 30 62 12 44 26 24 26 22 56Z" fill="#fff" stroke="#cfe6ec" stroke-width="3"/>
     <g fill="#fff" stroke="#0b2545" stroke-width="2.5"><circle cx="-24" cy="-34" r="10"/><circle cx="4" cy="-50" r="10"/><circle cx="26" cy="-24" r="10"/></g></svg>
-    <span>Bitwa na śnieżki<i hidden>Rywal czeka</i></span></button>
+    <span>Śnieżki<i hidden>Rywal czeka</i></span></button>
   <button class="card" id="card-wieza"><svg viewBox="-85 -56 170 112" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
     <rect x="-300" y="-200" width="600" height="400" fill="#1d3a6d"/><path d="M-300 44Q0 28 300 44V200H-300Z" fill="#fff"/><path d="M-70-40h.1M-52 4h.1M66-6h.1M48-44h.1M-30-26h.1M74 24h.1M-76 26h.1" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
     <rect x="-32" y="14" width="64" height="28" rx="3" fill="#14735a"/><path d="M0 14V42M-32 28H32" stroke="#fff" stroke-width="6"/><rect x="-22" y="-12" width="54" height="26" rx="3" fill="#e5243b"/><path d="M5-12V14M-22 1H32" stroke="#ffc21a" stroke-width="6"/><rect x="-27" y="-35" width="46" height="23" rx="3" fill="#ffc21a"/><path d="M-4-35V-12M-27-23H19" stroke="#e5243b" stroke-width="6"/><path d="M-4-35Q-19-49-19-39-18-33-4-35ZM-4-35Q11-49 11-39 10-33-4-35Z" fill="#e5243b"/></svg>
-    <span>Wieża z prezentów<i hidden>Rywal czeka</i></span></button>
+    <span>Wieża<i hidden>Rywal czeka</i></span></button>
   <button class="card" id="card-lina"><svg viewBox="-112 -74 224 148" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
     <rect x="-400" y="-200" width="800" height="400" fill="#2fa9b6"/><path d="M-400 30Q0 6 400 30V200H-400Z" fill="#d9fbfb"/><ellipse cy="44" rx="34" ry="11" fill="#0b2545"/>
     <use href="#penguin" transform="translate(-64 2) rotate(-9) scale(.86)"/><use href="#walrus" transform="translate(64 2) rotate(9) scale(.86)"/>
     <path d="M-46 16H46" stroke="#7d4a1e" stroke-width="8" stroke-linecap="round"/><path d="M-46 16H46" stroke="#e7b56a" stroke-width="5" stroke-linecap="round"/><path d="M-5 10H5V22H-5ZM-3 21 6 38-1 35-8 39Z" fill="#e5243b"/></svg>
-    <span>Przeciąganie liny<i hidden>Rywal czeka</i></span></button>
+    <span>Lina<i hidden>Rywal czeka</i></span></button>
 </nav>
 <button id="back" aria-label="Wróć do menu" hidden><svg viewBox="0 0 20 20"><path d="M12.5 3 5.5 10l7 7"/></svg></button>
 <button id="exit" hidden>Wyjdź</button>
@@ -228,14 +243,16 @@ button:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}
   </div>
 </form>
 
-<script src="gra.js?v=11"></script>
-<script src="lina.js?v=11"></script>
-<script src="cymbergaj.js?v=11"></script>
-<script src="wieza.js?v=11"></script>
-<script src="sniezki.js?v=11"></script>
-<script src="kregle.js?v=11"></script>
-<script src="hop.js?v=11"></script>
-<script src="chlup.js?v=11"></script>
+<script src="gra.js?v=12"></script>
+<script src="lina.js?v=12"></script>
+<script src="cymbergaj.js?v=12"></script>
+<script src="wieza.js?v=12"></script>
+<script src="sniezki.js?v=12"></script>
+<script src="kregle.js?v=12"></script>
+<script src="hop.js?v=12"></script>
+<script src="chlup.js?v=12"></script>
+<script src="curling.js?v=12"></script>
+<script src="golf.js?v=12"></script>
 <script>G.start();</script>
 </body>
 </html>
