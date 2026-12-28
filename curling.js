@@ -171,7 +171,7 @@ ${ring.map(([r, c]) => `<circle cx="${V.cx}" cy="${Y(D)}" r="${r * w}" fill="${c
 ${pine(sx, Y(1.32), .62)}${pine(W - sx, Y(1.56), .7)}${pine(sx * .8, Y(.84), .75)}${pine(W - sx * .9, Y(.86), .6)}
 <g id="cuWait"></g><g id="cuCrew">${'<g><ellipse cy="58" rx="42" ry="9" fill="#0b2545" opacity=".16"/><use/></g>'.repeat(2)}</g><path id="cuAim" fill="none" stroke-width="7" stroke-linecap="round"/><path id="cuTip"/>
 <g id="cuSeals"></g><g id="cuBroom"><path d="M0 0 26-58" stroke="#7d4a1e" stroke-width="6" stroke-linecap="round"/><path d="M-20 10-8-12 14-3 6 19Z" fill="#ffc21a" stroke="#0b2545" stroke-width="2.5" stroke-linejoin="round"/><path d="M-13 9-5-6M-5 13 3-3M2 15 9-2" stroke="#d99400" stroke-width="2.5"/></g><g id="cuPlus" class="tale"></g></g>
-<path id="cuTop" d="M0 0H${W}V72Q${W * .92} 88 ${W * .8} 74T${W * .6} 76T${W * .4} 74T${W * .2} 77T0 74Z" fill="var(--ice)" stroke="var(--snow)" stroke-width="6"/><g id="cuBoard" class="tale"></g>`;
+${G.ribbon('cuTop')}<g id="cuBoard" class="tale"></g>`;
 }
 const NS = 'http://www.w3.org/2000/svg';
 function seals(list) {                       // tyle elementów, ile fok; kolor szalika pokazuje właściciela

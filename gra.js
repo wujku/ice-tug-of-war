@@ -231,7 +231,6 @@ function draw() {
   put('fresh', now - sureNew < 2500 ? 'Rozłączyć?' : 'Nowy link');
   const shape = phase + ':' + [...document.querySelectorAll('#sheet button')].map(b => b.offsetParent ? 1 : 0).join('');
   if (shape !== layout) { if (phase === 'end' || phase === 'wait' || !layout.startsWith(phase + ':')) safe = now + 350; layout = shape; }
-  document.documentElement.style.setProperty('--sh', $('sheet').offsetHeight + 'px');
   const off = 'Tutaj nie ma połączenia z drugim telefonem. Otwórz link w Safari albo poćwicz z komputerem.';
   const busy = 'W tym pokoju są już dwie osoby. Wróć do menu i stuknij Nowy link, aby założyć własny.';
   const calling = call && (call.name || 'Rywal') + ' czeka w grze ' + G.games[call.g].name + '.';
@@ -256,6 +255,8 @@ function draw() {
       : mode === 'bot' ? '' : relink ? '. Łączę ponownie…' : !r || !r.on ? `. ${foe} już nie gra.` : r.r > me.r ? `. ${foe} chce rewanżu!` : ''));
   }
   if (leaving) put('info', 'Jest nowa wersja gry. Odświeżam, to potrwa tylko chwilę.');
+  // na końcu, po wpisaniu tekstów: kafelki w menu kończą się nad arkuszem, więc pomiar ze starymi tekstami przesuwałby je dwa razy
+  document.documentElement.style.setProperty('--sh', $('sheet').offsetHeight + 'px');
 }
 
 /* ---------- Tło i wspólne rysowanie ---------- */
@@ -306,6 +307,8 @@ function skins() {                          // G.penguin: mój identyfikator jes
   const wear = (a, b, first) => heroOf(a || (b ? b === 'penguin' ? 'walrus' : 'penguin' : first ? 'penguin' : 'walrus'));
   G.skin.me = wear(me.c, foeHero, first); G.skin.opp = G.mode === 'bot' ? wear('', G.skin.me.id) : wear(foeHero, me.c, !first);
 }
+// pas za tytułem na ekranie startowym gry; górę i boki chowam poza ekranem, żeby biała krawędź została tylko na falce
+G.ribbon = id => { const W = G.W; return `<path id="${id}" d="M-9-9H${W + 9}V72H${W}Q${W * .92} 88 ${W * .8} 74T${W * .6} 76T${W * .4} 74T${W * .2} 77T0 74H-9Z" fill="var(--ice)" stroke="var(--snow)" stroke-width="6"/>`; };
 function frame(now) {
   step(now); settle(now);
   G.sheetH = $('sheet').offsetHeight;

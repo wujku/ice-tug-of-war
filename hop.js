@@ -162,7 +162,7 @@ function scene() {
   const { W, H } = G; U = Math.min(W / COLS, H * .62 / COLS); RH = U * .86; X0 = (W - U * COLS) / 2; view = null; cam = low = null;
   const side = X0 > 1 ? `<rect width="${X0}" height="${H}" fill="var(--snow)"/><rect x="${W - X0}" width="${X0}" height="${H}" fill="var(--snow)"/>` : '';
   $('hop').innerHTML = `<rect width="${W}" height="${H}" fill="var(--snow)"/><g id="hpWorld"><g id="hpRows"></g><g id="hpFlag"><path d="M${-X0} 0H${W}" stroke="#e5243b" stroke-width="4" stroke-dasharray="10 8"/><rect rx="11" height="24" fill="#e5243b"/><text class="ice" font-size="15"></text></g>
-<g id="hpStorm"><path fill="#fff" opacity=".55"/><path fill="#fff"/><g stroke="#a9cbd8" stroke-width="4" stroke-linecap="round" fill="none"><path d="M30 60h70q16 0 16-12t-13-11M${W * .45} 90h90q18 0 18 14t-14 13M${W * .7} 50h60"/></g></g></g>${side}<path id="hpTop" d="M0 0H${W}V72Q${W * .92} 88 ${W * .8} 74T${W * .6} 76T${W * .4} 74T${W * .2} 77T0 74Z" fill="var(--ice)" stroke="var(--snow)" stroke-width="6"/>
+<g id="hpStorm"><path fill="#fff" opacity=".55"/><path fill="#fff"/><g stroke="#a9cbd8" stroke-width="4" stroke-linecap="round" fill="none"><path d="M30 60h70q16 0 16-12t-13-11M${W * .45} 90h90q18 0 18 14t-14 13M${W * .7} 50h60"/></g></g></g>${side}${G.ribbon('hpTop')}
 <g id="hpBoard" class="tale"></g>`;
   $('hpFoe')?.remove();
 }
